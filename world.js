@@ -1,0 +1,448 @@
+// Jungle Smuggler world: real roads and elevation turned into a drivable surface,
+// plus the builders for terrain, road ribbons, jungle, houses and the truck physics.
+// Nothing in this file touches the DOM, so it also runs in Node for testing.
+import * as THREE from 'three';
+import { ROADS, ELEV, PLACES } from './data.js';
+
+// ---------- coordinates ----------
+export const LAT0 = PLACES.flashtown.lat, LON0 = PLACES.flashtown.lon;
+const MX = 111320 * Math.cos(LAT0 * Math.PI / 180), MZ = 110574;
+export function toWorld(lon, lat) { return { x: (lon - LON0) * MX, z: -(lat - LAT0) * MZ }; }
+export function toLonLat(x, z) { return { lon: LON0 + x / MX, lat: LAT0 - z / MZ }; }
+export const BOUNDS = { x0: -4300, x1: 2450, z0: -10100, z1: 2450 };
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+export const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ---------- noise ----------
+const perm = new Uint8Array(512);
+{
+  let s = 1337; const p = [...Array(256).keys()];
+  for (let i = 255; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [p[i], p[j]] = [p[j], p[i]]; }
+  for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+}
+function grad(h, x, y) {
+  switch (h & 7) { case 0: return x + y; case 1: return -x + y; case 2: return x - y; case 3: return -x - y;
+    case 4: return x; case 5: return -x; case 6: return y; default: return -y; }
+}
+export function noise(x, y) {
+  const X = Math.floor(x), Y = Math.floor(y), xf = x - X, yf = y - Y, xi = X & 255, yi = Y & 255;
+  const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10), v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
+  const aa = perm[perm[xi] + yi], ab = perm[perm[xi] + yi + 1], ba = perm[perm[xi + 1] + yi], bb = perm[perm[xi + 1] + yi + 1];
+  return lerp(lerp(grad(aa, xf, yf), grad(ba, xf - 1, yf), u), lerp(grad(ab, xf, yf - 1), grad(bb, xf - 1, yf - 1), u), v) * 0.7;
+}
+export function hash2(i, j) {
+  let h = Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+// ---------- elevation (bicubic over the SRTM grid) ----------
+function elevRaw(i, j) { i = clamp(i, 0, ELEV.rows.length - 1); j = clamp(j, 0, ELEV.cols - 1); return ELEV.rows[i][j]; }
+function cubic(p0, p1, p2, p3, t) { return p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0))); }
+let E0 = 0;
+export function baseElev(x, z) {
+  const lon = LON0 + x / MX, lat = LAT0 - z / MZ;
+  const gi = (lat - ELEV.lat0) / ELEV.dLat, gj = (lon - ELEV.lon0) / ELEV.dLon;
+  const i = Math.floor(gi), j = Math.floor(gj), ti = gi - i, tj = gj - j;
+  const r0 = cubic(elevRaw(i - 1, j - 1), elevRaw(i - 1, j), elevRaw(i - 1, j + 1), elevRaw(i - 1, j + 2), tj);
+  const r1 = cubic(elevRaw(i, j - 1), elevRaw(i, j), elevRaw(i, j + 1), elevRaw(i, j + 2), tj);
+  const r2 = cubic(elevRaw(i + 1, j - 1), elevRaw(i + 1, j), elevRaw(i + 1, j + 1), elevRaw(i + 1, j + 2), tj);
+  const r3 = cubic(elevRaw(i + 2, j - 1), elevRaw(i + 2, j), elevRaw(i + 2, j + 1), elevRaw(i + 2, j + 2), tj);
+  return cubic(r0, r1, r2, r3, ti) - E0;
+}
+E0 = baseElev(0, 0);
+export const ELEV_AT_FLASHTOWN = E0; // meters above sea level
+
+// ---------- roads ----------
+const WIDTH = { P: 8.5, T: 7, R: 6, U: 6, L: 5, K: 3.6 };
+export const roads = ROADS.map(([name, type, s, arr]) => {
+  const pts = [];
+  for (let k = 0; k < arr.length; k += 2) pts.push(toWorld(-155 - arr[k] / 1e5, 19 + arr[k + 1] / 1e5));
+  let len = 0; for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
+  return { name, type, paved: s === 'a', w: WIDTH[type], pts, len };
+});
+
+const CELL = 40;
+const grid = new Map();
+const segs = [];
+const gkey = (i, j) => (i + 1000) * 4000 + (j + 1000);
+roads.forEach((r, ri) => {
+  for (let k = 0; k < r.pts.length - 1; k++) {
+    const a = r.pts[k], b = r.pts[k + 1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
+    if (L2 < 0.01) continue;
+    const s = { ax: a.x, az: a.z, dx, dz, L2, len: Math.sqrt(L2), r: ri, w: r.w, hw: r.w / 2, paved: r.paved, type: r.type };
+    const si = segs.push(s) - 1, m = r.w / 2 + 18, reach = m + CELL * 0.7072;
+    const i0 = Math.floor((Math.min(a.x, b.x) - m) / CELL), i1 = Math.floor((Math.max(a.x, b.x) + m) / CELL);
+    const j0 = Math.floor((Math.min(a.z, b.z) - m) / CELL), j1 = Math.floor((Math.max(a.z, b.z) + m) / CELL);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const cx = (i + 0.5) * CELL, cz = (j + 0.5) * CELL;
+      let t = ((cx - s.ax) * dx + (cz - s.az) * dz) / L2; t = clamp(t, 0, 1);
+      if (Math.hypot(s.ax + dx * t - cx, s.az + dz * t - cz) > reach) continue;
+      const kk = gkey(i, j); let list = grid.get(kk); if (!list) grid.set(kk, list = []); list.push(si);
+    }
+  }
+});
+
+// Nearest road to a point. Returns a shared object; copy what you need.
+const RQ = { seg: null, edge: 99, t: 0 };
+export function roadAt(x, z) {
+  const list = grid.get(gkey(Math.floor(x / CELL), Math.floor(z / CELL)));
+  RQ.seg = null; RQ.edge = 99;
+  if (!list) return RQ;
+  for (let n = 0; n < list.length; n++) {
+    const s = segs[list[n]];
+    let t = ((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const px = s.ax + s.dx * t - x, pz = s.az + s.dz * t - z;
+    const e = Math.sqrt(px * px + pz * pz) - s.hw;
+    if (e < RQ.edge) { RQ.edge = e; RQ.seg = s; RQ.t = t; }
+  }
+  return RQ;
+}
+
+// ---------- surface ----------
+function pothole(x, z, prob) {
+  const C = 5, i = Math.floor(x / C), j = Math.floor(z / C);
+  if (hash2(i, j) > prob) return 0;
+  const cx = (i + 0.3 + 0.4 * hash2(i + 71, j)) * C, cz = (j + 0.3 + 0.4 * hash2(i, j + 53)) * C;
+  const R = 0.7 + 0.8 * hash2(i + 3, j + 9), dx = x - cx, dz = z - cz, r2 = (dx * dx + dz * dz) / (R * R);
+  if (r2 >= 1) return 0;
+  const f = 1 - r2; return f * f * (0.14 + 0.24 * hash2(i + 5, j + 2));
+}
+export function lava(x, z) {
+  return 1.9 * noise(x / 110, z / 110) + 0.75 * noise(x / 28 + 31, z / 28 + 17) + 0.22 * noise(x / 7 + 5, z / 7 + 9);
+}
+function roadBump(x, z, s) {
+  if (s.type === 'P' || s.type === 'T') return 0.012 * noise(x / 3, z / 3) - 0.6 * pothole(x, z, 0.01);
+  if (s.paved) return 0.03 * noise(x / 3, z / 3) + 0.08 * noise(x / 24, z / 24) - pothole(x, z, 0.05);
+  // Eden Roc cinder and lava gravel: washboard, long heaves and lots of potholes
+  return 0.07 * noise(x / 2.2, z / 2.2) + 0.32 * noise(x / 26, z / 26) + 0.04 * Math.sin((x + z) * 1.9) - 1.25 * pothole(x, z, 0.34);
+}
+// info: onRoad, paved, edge (m outside road edge), road index, terrain (mesh height)
+export function surface(x, z, info) {
+  const b = baseElev(x, z), q = roadAt(x, z), L = lava(x, z);
+  if (!q.seg) { if (info) { info.onRoad = false; info.paved = false; info.edge = 99; info.road = -1; info.terrain = b + L; info.type = ''; } return b + L; }
+  const e = q.edge, inf = 1 - smoothstep(0, 14, e);
+  const h = b + L * (1 - inf) + roadBump(x, z, q.seg) * inf;
+  const sink = 0.45 * (1 - smoothstep(0, 6, e));
+  if (info) { info.onRoad = e <= 0; info.paved = q.seg.paved; info.edge = e; info.road = q.seg.r; info.terrain = h - sink; info.type = q.seg.type; }
+  return e <= 0 ? h : h - sink;
+}
+const _si = {};
+export function groundY(x, z) { return surface(x, z, null); }
+export function terrainY(x, z) { surface(x, z, _si); return _si.terrain; }
+
+// ---------- places ----------
+function nearestOnRoads(x, z, filter) {
+  let best = null;
+  roads.forEach((r, ri) => {
+    if (filter && !filter(r)) return;
+    for (let k = 0; k < r.pts.length - 1; k++) {
+      const a = r.pts[k], b = r.pts[k + 1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1;
+      const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / L2, 0, 1), px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(px - x, pz - z);
+      if (!best || d < best.d) { const L = Math.sqrt(L2); best = { d, x: px, z: pz, tx: dx / L, tz: dz / L, r, ri }; }
+    }
+  });
+  return best;
+}
+export function pointOnRoad(name, frac) {
+  const r = roads.find(q => q.name === name);
+  let target = r.len * frac, acc = 0;
+  for (let k = 0; k < r.pts.length - 1; k++) {
+    const a = r.pts[k], b = r.pts[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z);
+    if (acc + L >= target) { const t = (target - acc) / L; return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, tx: (b.x - a.x) / L, tz: (b.z - a.z) / L, r }; }
+    acc += L;
+  }
+  const a = r.pts[r.pts.length - 1]; return { x: a.x, z: a.z, tx: 1, tz: 0, r };
+}
+// A landmark sits beside its road; the stop zone is on the road in front of it.
+function landmark(id, label, kind, p, side, set, extra) {
+  const nx = -p.tz * side, nz = p.tx * side, hw = p.r.w / 2;
+  return { id, label, kind, stop: { x: p.x, z: p.z }, x: p.x + nx * (hw + set), z: p.z + nz * (hw + set),
+    face: Math.atan2(-nx, -nz), ...extra };
+}
+function fromPlace(pl, filter) {
+  const w = toWorld(pl.lon, pl.lat), n = nearestOnRoads(w.x, w.z, filter);
+  const side = ((w.x - n.x) * -n.tz + (w.z - n.z) * n.tx) >= 0 ? 1 : -1;
+  return { p: { x: n.x, z: n.z, tx: n.tx, tz: n.tz, r: n.r }, side };
+}
+const ft = fromPlace(PLACES.flashtown, r => r.name === 'Punahele Street');
+const po = fromPlace(PLACES.postOffice, r => r.type === 'P');
+const mk = fromPlace(PLACES.market, r => r.type === 'P');
+export const LANDMARKS = [
+  landmark('flashtown', 'FlashTown', 'home', ft.p, ft.side, 20, { note: PLACES.flashtown.note }),
+  landmark('post', 'Post Office', 'post', po.p, po.side, 16, { note: PLACES.postOffice.note }),
+  landmark('market', 'Farmers Market', 'market', mk.p, mk.side, 18, { note: PLACES.market.note }),
+  // Fruit stands are game spots on real Eden Roc streets, not real businesses.
+  landmark('papaya', 'Papaya stand', 'stand', pointOnRoad('Kaimana Street', 0.55), 1, 7, { fruit: 'papaya', color: '#ff9a2e' }),
+  landmark('lilikoi', 'Lilikoi patch', 'stand', pointOnRoad('Noio Street', 0.45), -1, 7, { fruit: 'lilikoi', color: '#f2c230' }),
+  landmark('rambutan', 'Rambutan farm', 'stand', pointOnRoad('Nene Street', 0.4), 1, 7, { fruit: 'rambutan', color: '#e0302a' }),
+  landmark('avocado', 'Avocado orchard', 'stand', pointOnRoad('Lelia Street', 0.62), -1, 7, { fruit: 'avocado', color: '#5d7d2a' }),
+  landmark('mtnapple', 'Mountain apple tree', 'stand', pointOnRoad('Ohia Avenue', 0.7), 1, 7, { fruit: 'mountain apple', color: '#c8215c' }),
+  landmark('banana', 'Banana grove', 'stand', pointOnRoad('Ala Naualani Road', 0.3), -1, 7, { fruit: 'apple banana', color: '#e8d84a' })
+];
+export const START = (() => { const l = LANDMARKS[0]; return { x: l.stop.x, z: l.stop.z, h: Math.atan2(ft.p.tx, ft.p.tz) }; })();
+
+// Houses: deterministic along Eden Roc lanes and residential roads (Puna post-and-pier homes with catchment tanks).
+export const HOUSES = [];
+roads.forEach((r, ri) => {
+  if (!(r.type === 'L' || r.type === 'R' || r.type === 'K')) return;
+  let acc = 30;
+  for (let k = 0; k < r.pts.length - 1; k++) {
+    const a = r.pts[k], b = r.pts[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / L, tz = (b.z - a.z) / L;
+    while (acc < L) {
+      const h = hash2(Math.round(a.x + tx * acc), Math.round(a.z + tz * acc));
+      if (h < 0.42) {
+        const side = h < 0.21 ? 1 : -1, set = r.w / 2 + 16 + 12 * hash2(ri, Math.round(acc));
+        const x = a.x + tx * acc - tz * side * set, z = a.z + tz * acc + tx * side * set;
+        const far = LANDMARKS.every(l => Math.hypot(l.x - x, l.z - z) > 45);
+        const q = roadAt(x, z);
+        if (far && (!q.seg || q.edge > 9)) HOUSES.push({ x, z, face: Math.atan2(tz * side, -tx * side), w: 7 + 3 * hash2(k, ri), d: 8 + 4 * hash2(ri, k + 7), roof: Math.floor(h * 100) % 4, tank: hash2(k + 3, ri) < 0.85 });
+      }
+      acc += 55 + 30 * hash2(ri + 11, Math.round(acc));
+    }
+    acc -= L;
+  }
+});
+const HG = new Map();
+HOUSES.forEach((h, n) => { const k = gkey(Math.floor(h.x / CELL), Math.floor(h.z / CELL)); let l = HG.get(k); if (!l) HG.set(k, l = []); l.push(n); });
+export function clearingAt(x, z) { // 0 jungle .. 1 mowed yard
+  let c = 0;
+  const i = Math.floor(x / CELL), j = Math.floor(z / CELL);
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    const l = HG.get(gkey(i + a, j + b)); if (!l) continue;
+    for (const n of l) { const h = HOUSES[n], d = Math.hypot(h.x - x, h.z - z); c = Math.max(c, 1 - smoothstep(12, 20, d)); }
+  }
+  for (const l of LANDMARKS) { const d = Math.hypot(l.x - x, l.z - z), R = l.kind === 'stand' ? 9 : 30; c = Math.max(c, 1 - smoothstep(R, R + 10, d)); }
+  return c;
+}
+
+// ---------- window builder (terrain, roads, plants) around a point ----------
+export const WIN = { size: 1000, step: 5, plantR: 430 };
+// Generator: yields between chunks of work so the game stays smooth while it builds.
+export function* buildWindow(cx, cz, quality = 1) {
+  const half = WIN.size / 2, step = WIN.step, n = Math.round(WIN.size / step) + 1;
+  cx = Math.round(cx / step) * step; cz = Math.round(cz / step) * step;
+  const out = { cx, cz };
+  // terrain
+  const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), info = {};
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const x = cx - half + c * step, z = cz - half + r * step, k = r * n + c;
+      surface(x, z, info);
+      pos[k * 3] = x; pos[k * 3 + 1] = info.terrain; pos[k * 3 + 2] = z;
+      uv[k * 2] = x / 9; uv[k * 2 + 1] = z / 9;
+      const e = info.edge, lv = 0.22 * noise(x / 7 + 5, z / 7 + 9) + 0.75 * noise(x / 28 + 31, z / 28 + 17) * 0.3;
+      const g = 0.5 + 0.5 * noise(x / 60 + 7, z / 60 - 3), clear = clearingAt(x, z);
+      // jungle floor: uluhe ferns and moss, lava rock showing through where the ground humps
+      let R = 0.20 + 0.10 * g, G = 0.36 + 0.16 * g, B = 0.12 + 0.04 * g;
+      const rock = smoothstep(0.12, 0.3, lv);
+      R = lerp(R, 0.19, rock); G = lerp(G, 0.18, rock); B = lerp(B, 0.17, rock);
+      R = lerp(R, 0.33, clear * 0.8); G = lerp(G, 0.52, clear * 0.8); B = lerp(B, 0.2, clear * 0.8);
+      const sh = 1 - smoothstep(0, 4, e); // cinder shoulder
+      R = lerp(R, info.paved ? 0.3 : 0.42, sh); G = lerp(G, info.paved ? 0.27 : 0.24, sh); B = lerp(B, info.paved ? 0.24 : 0.18, sh);
+      col[k * 3] = R; col[k * 3 + 1] = G; col[k * 3 + 2] = B;
+    }
+    if (r % 20 === 19) yield 0.4 * r / n;
+  }
+  const idx = new Uint32Array((n - 1) * (n - 1) * 6); let ii = 0;
+  for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
+    const a = r * n + c, b = a + 1, d = a + n, e = d + 1;
+    idx[ii++] = a; idx[ii++] = d; idx[ii++] = b; idx[ii++] = b; idx[ii++] = d; idx[ii++] = e;
+  }
+  const tg = new THREE.BufferGeometry();
+  tg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  tg.setIndex(new THREE.BufferAttribute(idx, 1));
+  tg.computeVertexNormals();
+  out.terrain = tg;
+  yield 0.45;
+
+  // road ribbons
+  const hwy = { p: [], u: [], i: [] }, paved = { p: [], u: [], i: [] }, cinder = { p: [], u: [], i: [] };
+  const inWin = (x, z) => Math.abs(x - cx) < half - 4 && Math.abs(z - cz) < half - 4;
+  roads.forEach((r, ri) => {
+    const sp = 2.5, samples = [];
+    let carry = 0;
+    for (let k = 0; k < r.pts.length - 1; k++) {
+      const a = r.pts[k], b = r.pts[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z);
+      for (let d = carry; d < L; d += sp) samples.push({ x: a.x + (b.x - a.x) * d / L, z: a.z + (b.z - a.z) * d / L });
+      carry = (sp - ((L - carry) % sp)) % sp;
+    }
+    const last = r.pts[r.pts.length - 1]; samples.push({ x: last.x, z: last.z });
+    const buf = (r.type === 'P' || r.type === 'T') ? hwy : r.paved ? paved : cinder, hw = r.w / 2, lift = 0.06 + (r.paved ? 0.03 : 0) + (ri % 5) * 0.006;
+    const offs = [-hw - 1.1, -hw, -hw * 0.5, 0, hw * 0.5, hw, hw + 1.1], us = [-0.06, 0, 0.25, 0.5, 0.75, 1, 1.06];
+    let run = -1, dist = 0;
+    for (let s = 0; s < samples.length; s++) {
+      const p = samples[s];
+      if (s > 0) dist += Math.hypot(p.x - samples[s - 1].x, p.z - samples[s - 1].z);
+      if (!inWin(p.x, p.z)) { run = -1; continue; }
+      const p0 = samples[Math.max(0, s - 1)], p1 = samples[Math.min(samples.length - 1, s + 1)];
+      let tx = p1.x - p0.x, tz = p1.z - p0.z; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      const nx = -tz, nz = tx, base = buf.p.length / 3;
+      for (let o = 0; o < 7; o++) {
+        const x = p.x + nx * offs[o], z = p.z + nz * offs[o];
+        let y = (o === 0 || o === 6) ? surface(p.x + nx * offs[o] * 0.9, p.z + nz * offs[o] * 0.9, null) - 0.9 : surface(x, z, null) + lift;
+        buf.p.push(x, y, z); buf.u.push(us[o], dist / (r.paved ? 7 : 5));
+      }
+      if (run >= 0) for (let o = 0; o < 6; o++) { const a = run + o, b = base + o; buf.i.push(a, b, a + 1, a + 1, b, b + 1); }
+      run = base;
+    }
+  });
+  const mk = (bf) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(bf.p, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(bf.u, 2));
+    g.setIndex(bf.i); g.computeVertexNormals(); return g;
+  };
+  out.hwy = mk(hwy); out.paved = mk(paved); out.cinder = mk(cinder);
+  yield 0.65;
+
+  // plants and rocks
+  const P = { ohia: [], fern: [], gfern: [], bush: [], albizia: [], banana: [], rock: [], palm: [] };
+  const obst = [];
+  const cellSz = quality > 1 ? 7 : quality < 1 ? 12 : 9, R2 = WIN.plantR * WIN.plantR;
+  const i0 = Math.floor((cx - WIN.plantR) / cellSz), i1 = Math.floor((cx + WIN.plantR) / cellSz);
+  const j0 = Math.floor((cz - WIN.plantR) / cellSz), j1 = Math.floor((cz + WIN.plantR) / cellSz);
+  for (let i = i0; i <= i1; i++) {
+    for (let j = j0; j <= j1; j++) {
+      const x = (i + 0.15 + 0.7 * hash2(i, j + 99)) * cellSz, z = (j + 0.15 + 0.7 * hash2(i + 99, j)) * cellSz;
+      if ((x - cx) ** 2 + (z - cz) ** 2 > R2) continue;
+      const q = roadAt(x, z), e = q.seg ? q.edge : 99;
+      if (e < 1.5) continue;
+      const cl = clearingAt(x, z);
+      const dens = 0.55 + 0.45 * noise(x / 210 + 3, z / 210 - 8), h = hash2(i * 7 + 1, j * 13 + 5), s = 0.75 + 0.5 * hash2(i + 5, j + 17);
+      const y = surface(x, z, null) - (e < 6 ? 0.45 : 0), rot = hash2(i + 3, j + 1) * 6.283;
+      if (cl > 0.5) {
+        if (h < 0.05) P.banana.push(x, y, z, s, rot);
+        else if (h < 0.08) P.palm.push(x, y, z, s, rot);
+        continue;
+      }
+      if (e < 3.5) { if (h < 0.4) P.bush.push(x, y, z, s * 0.8, rot); else if (h < 0.85) P.gfern.push(x, y, z, s, rot); continue; }
+      if (h < 0.2 * dens) { P.ohia.push(x, y, z, s, rot); obst.push(x, z, 0.45 * s); }
+      else if (h < 0.2 * dens + 0.008) { P.albizia.push(x, y, z, s, rot); obst.push(x, z, 1.1 * s); }
+      else if (h < 0.42) P.fern.push(x, y, z, s, rot);
+      else if (h < 0.62) P.bush.push(x, y, z, s, rot);
+      else if (h < 0.66) P.rock.push(x, y, z, s, rot);
+      else if (h < 0.86) P.gfern.push(x, y, z, s, rot);
+    }
+    if ((i - i0) % 12 === 11) yield 0.65 + 0.3 * (i - i0) / (i1 - i0 + 1);
+  }
+  out.plants = P;
+  // houses in the window
+  out.houses = HOUSES.filter(hs => Math.abs(hs.x - cx) < half - 20 && Math.abs(hs.z - cz) < half - 20)
+    .map(hs => ({ ...hs, y: terrainY(hs.x, hs.z) }));
+  out.houses.forEach(hs => { obst.push(hs.x, hs.z, Math.max(hs.w, hs.d) * 0.55); });
+  LANDMARKS.forEach(l => { if (Math.abs(l.x - cx) < half && Math.abs(l.z - cz) < half) obst.push(l.x, l.z, l.kind === 'stand' ? 1.4 : 7); });
+  // collision grid
+  const og = new Map();
+  for (let k = 0; k < obst.length; k += 3) {
+    const key = gkey(Math.floor(obst[k] / 10), Math.floor(obst[k + 1] / 10)); let l = og.get(key); if (!l) og.set(key, l = []); l.push(k);
+  }
+  out.obst = obst; out.og = og;
+  yield 1;
+  return out;
+}
+
+// ---------- truck ----------
+export const TRUCK = { wb: 3.1, track: 1.65, ride: 0, mass: 1 };
+// Night Driver gearbox: gear tops in Night Driver speed units, 1 unit = 23.2 m/s (52 mph)
+export const GEAR_TOP = [0, .62, .92, 1.18, 1.42, 1.68], SPEED_UNIT = 23.2;
+const G = 9.8;
+export class Truck {
+  constructor(x, z, h) {
+    this.x = x; this.z = z; this.h = h; this.v = 0; this.steer = 0;
+    this.y = groundY(x, z); this.vy = 0; this.pitch = 0; this.roll = 0; this.pv = 0; this.rv = 0;
+    this.air = 0; this.impact = 0; this.hit = 0; this.info = {}; this.wheelY = [0, 0, 0, 0]; this.lastG = this.y; this.spin = 0; this.jolt = 0; this.rattle = 0; this.lastW = [this.y, this.y, this.y, this.y];
+  }
+  wheel(lx, lz) {
+    const c = Math.cos(this.h), s = Math.sin(this.h);
+    return [this.x + lx * c + lz * s, this.z - lx * s + lz * c];
+  }
+  step(dt, inp, world) {
+    const n = Math.ceil(dt / (1 / 90));
+    for (let k = 0; k < n; k++) this._step(dt / n, inp, world);
+  }
+  _step(dt, inp, world) {
+    const info = this.info; surface(this.x, this.z, info);
+    const onRoad = info.onRoad, offRoadness = onRoad ? 0 : smoothstep(0, 3, info.edge);
+    const grounded = this.air < 0.05;
+    // steering
+    const sp = Math.abs(this.v), maxSteer = 0.62 / (1 + sp / 13);
+    this.steer += (inp.steer * maxSteer - this.steer) * Math.min(1, dt * 7);
+    // engine, brakes, drag
+    const vmax = info.type === 'P' || info.type === 'T' ? 40 : onRoad ? (info.paved ? 33 : 27) : 14;
+    let a = 0;
+    if (grounded) {
+      if (inp.gear) {
+        const top = Math.min(GEAR_TOP[inp.gear] * SPEED_UNIT * 1.04, vmax);
+        if (inp.gas > .03) a = this.v < -0.3 ? inp.gas * 10 : inp.gas * (1.25 + .85 / inp.gear) * 4.2 * Math.max(0, 1 - this.v / top);
+        else if (inp.rev > .03) a = this.v > 0.3 ? -inp.rev * 10 : -inp.rev * 4 * Math.max(0, 1 + this.v / 9);
+        if (inp.brake > .03) a += -Math.sign(this.v) * inp.brake * (7 + Math.abs(this.v) * 0.25);
+      } else {
+        if (inp.throttle > 0) a = this.v < -0.3 ? 10 : 6.8 * inp.throttle * Math.max(0, 1 - this.v / vmax);
+        else if (inp.throttle < 0) a = this.v > 0.3 ? -11 : -3.5 * Math.max(0, 1 + this.v / 8);
+        if (inp.brake) a += this.v > 0 ? -12 : this.v < 0 ? 12 : 0;
+      }
+      const roll = (onRoad ? (info.paved ? 0.12 : 0.35) : 0.35 + 2.2 * offRoadness);
+      const drag = Math.sign(this.v) * (roll + (0.0028 + 0.03 * offRoadness) * this.v * this.v);
+      a -= Math.abs(drag) > Math.abs(this.v) / dt ? this.v / dt : drag;
+      a -= G * Math.sin(this.pitch) * 0.9; // hills
+      this.h -= (this.v / TRUCK.wb) * Math.tan(this.steer) * dt;
+    }
+    this.v += a * dt;
+    if (inp.brake > .03 && !(inp.gas > .03) && !(inp.rev > .03) && Math.abs(this.v) < 0.3) this.v = 0;
+    const fx = Math.sin(this.h), fz = Math.cos(this.h);
+    let nx = this.x + fx * this.v * dt, nz = this.z + fz * this.v * dt;
+    // collisions with trunks, houses and stands
+    if (world && world.og) {
+      for (const [lx, lz] of [[0, 1.45], [0, -1.35]]) {
+        const px = nx + Math.sin(this.h) * lz, pz = nz + Math.cos(this.h) * lz, r = 1.05;
+        const gi = Math.floor(px / 10), gj = Math.floor(pz / 10);
+        for (let a2 = -1; a2 <= 1; a2++) for (let b2 = -1; b2 <= 1; b2++) {
+          const l = world.og.get(gkey(gi + a2, gj + b2)); if (!l) continue;
+          for (const o of l) {
+            const ox = world.obst[o], oz = world.obst[o + 1], orr = world.obst[o + 2] + r;
+            const dx = px - ox, dz = pz - oz, d = Math.hypot(dx, dz);
+            if (d < orr && d > 0.001) {
+              nx += dx / d * (orr - d); nz += dz / d * (orr - d);
+              if (Math.abs(this.v) > 2) this.hit = Math.max(this.hit, Math.abs(this.v));
+              this.v *= -0.25;
+            }
+          }
+        }
+      }
+    }
+    nx = clamp(nx, BOUNDS.x0, BOUNDS.x1); nz = clamp(nz, BOUNDS.z0, BOUNDS.z1);
+    this.x = nx; this.z = nz;
+    this.spin += this.v * dt / 0.42;
+    // suspension: sample the ground under each wheel
+    const hw = TRUCK.track / 2, fl = this.wheel(hw, 1.55), fr = this.wheel(-hw, 1.55), rl = this.wheel(hw, -1.55), rr = this.wheel(-hw, -1.55);
+    const gFL = groundY(fl[0], fl[1]), gFR = groundY(fr[0], fr[1]), gRL = groundY(rl[0], rl[1]), gRR = groundY(rr[0], rr[1]);
+    const gAvg = (gFL + gFR + gRL + gRR) / 4, gv = (gAvg - this.lastG) / dt; this.lastG = gAvg;
+    const lw = this.lastW, wr = Math.max(Math.abs(gFL - lw[0]), Math.abs(gFR - lw[1]), Math.abs(gRL - lw[2]), Math.abs(gRR - lw[3])) / dt;
+    lw[0] = gFL; lw[1] = gFR; lw[2] = gRL; lw[3] = gRR;
+    if (this.air === 0 && wr < 40) this.rattle = Math.max(this.rattle, wr);
+    const tPitch = Math.atan2((gFL + gFR) - (gRL + gRR), 2 * 3.1), tRoll = Math.atan2((gFL + gRL) - (gFR + gRR), 2 * TRUCK.track);
+    if (this.y > gAvg + 0.06) {
+      this.vy -= G * dt; this.air += dt;
+    } else {
+      if (this.air > 0.12) this.impact = Math.max(this.impact, gv - this.vy);
+      this.air = 0;
+      const acc = 95 * (gAvg - this.y) - 13 * (this.vy - gv);
+      this.vy += acc * dt;
+      this.jolt = Math.max(this.jolt, Math.abs(acc));
+    }
+    this.y += this.vy * dt;
+    if (this.y < gAvg - 0.22) { this.impact = Math.max(this.impact, gv - this.vy); this.y = gAvg - 0.22; this.vy = Math.max(this.vy, gv); }
+    const kP = this.air > 0 ? 4 : 75, cP = this.air > 0 ? 1 : 11;
+    this.pv += (kP * (tPitch - this.pitch) - cP * this.pv) * dt; this.pitch += this.pv * dt;
+    this.rv += (kP * (tRoll - this.roll) - cP * this.rv) * dt; this.roll += this.rv * dt;
+    // each wheel follows its own patch of ground (drops into potholes)
+    const plane = (lx, lz) => this.y + Math.sin(this.pitch) * lz + Math.sin(this.roll) * lx;
+    this.wheelY[0] = clamp(gFL - plane(hw, 1.55), -0.3, 0.25); this.wheelY[1] = clamp(gFR - plane(-hw, 1.55), -0.3, 0.25);
+    this.wheelY[2] = clamp(gRL - plane(hw, -1.55), -0.3, 0.25); this.wheelY[3] = clamp(gRR - plane(-hw, -1.55), -0.3, 0.25);
+  }
+}
