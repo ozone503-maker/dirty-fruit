@@ -20,18 +20,24 @@ Roster from BROBOTSvsHUMANSvsALIENS (brobots-fighter) art, standing out front of
 
 Safe houses are game spots on real streets, not anyone's real address. Art in art/crew/ (512 px webp cut from the fighter cutouts; Maxwell from his stance frame, Ryan and Jeff from the redraw-v5 cutouts).
 
-Views: HOOD (default, Night Driver style), CHASE, TOP. Minimap top right, tap it for the full map. The map is Eden Roc and its edges only.
+Views: CHASE (default), HOOD, TOP. Bright daylight by default; the RAIN button turns on Puna rain and wet roads. Minimap top right, tap it for the full map. The map is Eden Roc and its edges only.
 
 ## World data
 
 - Roads: real roads from OpenStreetMap (Eden Roc lanes, Ohia Ave, Palainui Ave, Kahikopele St, South Kopua Rd, Volcano Rd HI 11 on the northwest edge), pulled Dec 25 2026, clipped to Eden Roc. Roads © OpenStreetMap contributors, ODbL. Pikake St and Volcano Rd have no joining lane inside the map in the OSM data.
 - Elevation: SRTM 30 m grid (OpenTopoData), 16 x 15 points covering Eden Roc.
 - Places: FlashTown (11-1827 Punahele St). The 6 fruit stands are game spots on real streets.
-- About 680 post-and-pier homes with catchment tanks placed along the lanes.
+- About 680 post-and-pier homes with catchment tanks placed along the lanes, each with a mailbox at the lane, most with a fence by the driveway, half with an old pickup parked in the yard.
+
+## Look
+
+- Ground, road and bark photo textures from Poly Haven, CC0: leafy_grass (ground), asphalt_02 (paved roads), brick_gravel (cinder lanes and shoulders), bark_brown_02 (trunks, fences). 1k jpgs in art/tex.
+- Sky lighting: Poly Haven rooitou_park HDRI (CC0), via the pmndrs drei-assets repo, art/sky_park_1k.hdr.
+- Ohia, albizia, hapuu, banana, uluhe and roadside grass are leaf cards drawn in code. Sun shadows follow the truck. The render scale drops step by step if a phone can't hold about 40 fps.
 
 ## Files
 
-- index.html: page, HUD, title screen (drop a poster at art/title-poster.webp and it shows behind the title)
+- index.html: page, HUD, title screen (the live scene shows behind the title)
 - game.js: three.js scene, truck, cockpit, controls, jobs
 - world.js: roads, elevation, terrain, jungle placement, truck physics (no DOM, runs in Node for tests)
 - data.js: packed road and elevation data
