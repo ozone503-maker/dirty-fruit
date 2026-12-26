@@ -410,9 +410,9 @@ export function* buildWindow(cx, cz, quality = 1) {
       acc = (acc - L) % gstep; if (acc < 0) acc += gstep;
     }
   });
-  // Roadside jungle walls from the Monkey Jockey rainforest art: uluhe fern banks right at the shoulder,
-  // hapuu, loulu and mossy trunks behind them, a hanging canopy band overhead, ginger, taro and lava rock in front.
-  const SP = { fern: [], hapuu: [], loulu: [], palm: [], trunk: [], ginger: [], heliconia: [], taro: [], rock: [] }, BAND = [];
+  // Roadside jungle walls: real photo uluhe cutouts at the shoulder, real photo walls of uluhe bank and ohia forest
+  // behind them (Big Island photos, see art/photo/CREDITS.md), with the Monkey Jockey hapuu, loulu, ginger, taro and rock mixed in.
+  const SP = { fern: [], hapuu: [], loulu: [], palm: [], trunk: [], ginger: [], heliconia: [], taro: [], rock: [] }, WALL = { near: [], far: [] };
   const SR = quality < 1 ? 210 : 260, SR2 = SR * SR, fstep = quality > 1 ? 1.5 : quality < 1 ? 2.2 : 1.8;
   const freeAt = (x, z, m) => { const q = roadAt(x, z); return !q.seg || q.edge > m; };
   roads.forEach((r, ri) => {
@@ -449,11 +449,17 @@ export function* buildWindow(cx, cz, quality = 1) {
             else if (t < 0.36) put(SP.taro, off, 1.3 + 0.9 * h1);
             else if (t < 0.48) put(SP.rock, off + 0.4, 0.9 + 0.7 * h1);
           }
-          // hanging canopy band, parallel to the lane, up in the ohia
-          if (idx % Math.round(13 / fstep) === 0) {
-            const off = hw + (big ? 11 : 8) + 3 * h1, x = px - tz * sd * off, z = pz + tx * sd * off;
-            if (clearingAt(x, z) < 0.35 && freeAt(x, z, 4)) BAND.push(x, terrainY(x, z) + 4.5 + 2 * h2, z, Math.atan2(tx, tz), 15 + 4 * h1);
-          }
+          // real photo walls, parallel to the lane: an uluhe bank right behind the ferns, ohia forest behind that
+          const wall = (arr, off, wd, every, sink, need, yaw) => {
+            if (idx % every !== 0) return;
+            const x = px - tz * sd * off, z = pz + tx * sd * off, ex = tx * wd * 0.42, ez = tz * wd * 0.42;
+            if (clearingAt(x, z) > 0.4 || !freeAt(x, z, need) || !freeAt(x + ex, z + ez, need * 0.6) || !freeAt(x - ex, z - ez, need * 0.6)) return;
+            const v = hash2(Math.round(px * 3) + sd * 31 + ri, Math.round(pz * 3) + 77);
+            // sawtooth: each panel turns a little toward one direction of travel so it never sits edge-on
+            arr.push(x, terrainY(x, z) - sink, z, Math.atan2(-tz, tx) + sd * yaw * ((idx / every) % 2 ? 1 : -1), wd * (0.92 + 0.16 * h1), v, h2 < 0.5 ? -1 : 1);
+          };
+          wall(WALL.near, hw + (big ? 4.2 : 2.4) + 0.8 * h1, 6.5, Math.max(1, Math.round(4.2 / fstep)), 0.35, 1.2, 0.32);
+          wall(WALL.far, hw + (big ? 10 : 7) + 2.5 * h2, 13, Math.max(1, Math.round(8.5 / fstep)), 0.9, 3, 0.42);
         }
       }
       acc = (acc - L) % fstep; if (acc < 0) acc += fstep;
@@ -465,7 +471,7 @@ export function* buildWindow(cx, cz, quality = 1) {
     if (hh < 0.35 || clearingAt(x, z) > 0.45 || !freeAt(x, z, 6)) continue;
     SP.fern.push(x, surface(x, z, null) - 0.2, z, 2.4 + 1.8 * hh, hh < 0.67 ? -1 : 1);
   }
-  out.sprites = SP; out.band = BAND;
+  out.sprites = SP; out.walls = WALL;
   // potholes you can see: the same cells the truck drops into
   const HOLES = [], seen = new Set();
   roads.forEach(r => {

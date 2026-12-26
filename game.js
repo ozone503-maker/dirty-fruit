@@ -437,14 +437,14 @@ Object.assign(HP, {
 });
 for (const k in HP) { HP[k].count = 0; HP[k].frustumCulled = false; HP[k].castShadow = true; HP[k].receiveShadow = true; scene.add(HP[k]); }
 const MAIL_COLS = ['#2d2d2d', '#c9c9c4', '#2a4a7a', '#7a2a24'].map(c => new THREE.Color(c));
-// ---------- rainforest sprites (Monkey Jockey art): uluhe banks, hapuu, loulu, canopy band, potholes ----------
-const SPRITE_FILES = { fern: 'fern', hapuu: 'hapuu-a', loulu: 'loulu', palm: 'palm', trunk: 'moss-trunk', ginger: 'ginger', heliconia: 'heliconia', taro: 'taro', rock: 'lava-rock' };
-const SPRITE_ASPECT = { fern: 1, hapuu: 1.5, loulu: 1.5, palm: 1.5, trunk: 1.5, ginger: 1, heliconia: 1, taro: 1, rock: 1 };
+// ---------- roadside jungle: real photo uluhe cutouts and photo walls (art/photo), Monkey Jockey hapuu, loulu and low plants, potholes ----------
+const SPRITE_FILES = { fern: 'art/photo/uluhe-a.webp', hapuu: 'hapuu-a', loulu: 'loulu', palm: 'palm', trunk: 'moss-trunk', ginger: 'ginger', heliconia: 'heliconia', taro: 'taro', rock: 'lava-rock' };
+const SPRITE_ASPECT = { fern: 1.1, hapuu: 1.5, loulu: 1.5, palm: 1.5, trunk: 1.5, ginger: 1, heliconia: 1, taro: 1, rock: 1 };
 const SPRITE_CAP = { fern: 9000, hapuu: 900, loulu: 300, palm: 250, trunk: 300, ginger: 400, heliconia: 300, taro: 500, rock: 400 };
 const uTop = { value: 0 };
 function spriteMat(file, aspect) {
   const m = new THREE.MeshBasicMaterial({ color: 0xe8ecdf, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
-  TL.load('art/jungle/' + file + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; m.map = t; m.needsUpdate = true; });
+  TL.load(file.includes('/') ? file : 'art/jungle/' + file + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; m.map = t; m.needsUpdate = true; });
   m.onBeforeCompile = sh => {
     sh.uniforms.uTop = uTop;
     sh.vertexShader = 'uniform float uTop;\nvarying float vH;\n' + sh.vertexShader.replace('#include <project_vertex>', `
@@ -471,9 +471,18 @@ for (const k in SPRITE_FILES) {
 }
 // hapuu-b mixes in with hapuu-a so the tree ferns don't all match
 SPR.hapuu2 = new THREE.InstancedMesh(new THREE.PlaneGeometry(1 / 1.5, 1).translate(0, 0.5, 0), spriteMat('hapuu-b'), 900); SPR.hapuu2.count = 0; SPR.hapuu2.frustumCulled = false; scene.add(SPR.hapuu2);
-const bandMat = new THREE.MeshBasicMaterial({ color: 0xdde3d4, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
-TL.load('art/jungle/canopy-band.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; bandMat.map = t; bandMat.needsUpdate = true; });
-const BANDS = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.43).translate(0, 0.215, 0), bandMat, 600); BANDS.count = 0; BANDS.frustumCulled = false; scene.add(BANDS);
+// second uluhe photo mixes in with the first so the banks don't repeat
+SPR.fern2 = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.17, 1).translate(0, 0.5, 0), spriteMat('art/photo/uluhe-b.webp'), 9000); SPR.fern2.count = 0; SPR.fern2.frustumCulled = false; scene.add(SPR.fern2);
+const ALT = { hapuu: SPR.hapuu2, fern: SPR.fern2 };
+// photo walls stand parallel to the lane: near = uluhe banks off the Kilauea Iki trail, far = ohia forest on Crater Rim Drive and Volcano
+const WALL_FILES = { near: [['wall-uluhe-l', 790 / 528], ['wall-uluhe-r', 760 / 515]], far: [['wall-havo-l', 565 / 470], ['wall-havo-r', 615 / 437], ['wall-ohia', 410 / 628]] };
+const WALLS = { near: [], far: [] }, WALL_CAP = { near: 1600, far: 900 };
+for (const k in WALL_FILES) for (const [f, asp] of WALL_FILES[k]) {
+  const m = new THREE.MeshBasicMaterial({ color: k === 'near' ? 0xdfe6d6 : 0xc4d0bb, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
+  TL.load('art/photo/' + f + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; m.map = t; m.needsUpdate = true; });
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, asp).translate(0, asp / 2, 0), m, WALL_CAP[k]);
+  im.count = 0; im.frustumCulled = false; scene.add(im); WALLS[k].push(im);
+}
 // pothole: dark wet basalt mud with a broken rim
 const texHole = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -488,22 +497,30 @@ const HOLES = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20).rotateX(-M
 HOLES.count = 0; HOLES.frustumCulled = false; HOLES.receiveShadow = true; HOLES.renderOrder = 2; scene.add(HOLES);
 const _c = new THREE.Color();
 function applySprites(w) {
-  const sp = w.sprites || {}; let n2 = 0; SPR.hapuu2.count = 0;
+  const sp = w.sprites || {};
   for (const k in SPRITE_FILES) {
-    const arr = sp[k] || [], im = SPR[k]; let n = 0;
+    const arr = sp[k] || [], im = SPR[k], alt = ALT[k]; let n = 0, n2 = 0;
     for (let i = 0; i < arr.length; i += 5) {
-      const s = arr[i + 3], f = arr[i + 4], tgt = (k === 'hapuu' && (i / 5) % 2 === 1) ? SPR.hapuu2 : im, ix = tgt === im ? n : n2;
-      if (tgt === im ? n >= SPRITE_CAP[k] : n2 >= 900) continue;
+      const s = arr[i + 3], f = arr[i + 4], tgt = (alt && (i / 5) % 2 === 1) ? alt : im, ix = tgt === im ? n : n2;
+      if (ix >= tgt.instanceMatrix.count) continue;
       _p.set(arr[i], arr[i + 1], arr[i + 2]); _s.set(s * f, s, s); tgt.setMatrixAt(ix, _m.compose(_p, _q.identity(), _s));
       const v = ((arr[i] * 0.37 + arr[i + 2] * 0.61) % 1 + 1) % 1; _c.setRGB(0.84 + 0.2 * v, 0.88 + 0.16 * ((v * 7.3) % 1), 0.8 + 0.14 * v); tgt.setColorAt(ix, _c);
       if (tgt === im) n++; else n2++;
     }
     im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    if (alt) { alt.count = n2; alt.instanceMatrix.needsUpdate = true; if (alt.instanceColor) alt.instanceColor.needsUpdate = true; }
   }
-  SPR.hapuu2.count = n2; SPR.hapuu2.instanceMatrix.needsUpdate = true; if (SPR.hapuu2.instanceColor) SPR.hapuu2.instanceColor.needsUpdate = true;
-  const b = w.band || []; let nb = 0;
-  for (let i = 0; i < b.length && nb < 600; i += 5) { _q.setFromAxisAngle(Y, b[i + 3] + Math.PI / 2); _p.set(b[i], b[i + 1], b[i + 2]); _s.set(b[i + 4], b[i + 4], b[i + 4]); BANDS.setMatrixAt(nb++, _m.compose(_p, _q, _s)); }
-  BANDS.count = nb; BANDS.instanceMatrix.needsUpdate = true;
+  const wl = w.walls || {};
+  for (const k in WALLS) {
+    const arr = wl[k] || [], ms = WALLS[k], cnt = ms.map(() => 0);
+    for (let i = 0; i < arr.length; i += 7) {
+      const vi = Math.min(ms.length - 1, Math.floor(arr[i + 5] * ms.length)), im = ms[vi];
+      if (cnt[vi] >= WALL_CAP[k]) continue;
+      const wd = arr[i + 4]; _q.setFromAxisAngle(Y, arr[i + 3]); _p.set(arr[i], arr[i + 1], arr[i + 2]); _s.set(wd * arr[i + 6], wd, wd);
+      im.setMatrixAt(cnt[vi]++, _m.compose(_p, _q, _s));
+    }
+    ms.forEach((im, j) => { im.count = cnt[j]; im.instanceMatrix.needsUpdate = true; });
+  }
   const h = w.holes || []; let nh = 0;
   for (let i = 0; i < h.length && nh < 3000; i += 5) { _q.setFromAxisAngle(Y, i * 0.37); _p.set(h[i], h[i + 1], h[i + 2]); const r = h[i + 3] * 0.95; _s.set(r, 1, r * (0.8 + 0.3 * ((i * 0.618) % 1))); HOLES.setMatrixAt(nh++, _m.compose(_p, _q, _s)); }
   HOLES.count = nh; HOLES.instanceMatrix.needsUpdate = true;
@@ -1067,6 +1084,7 @@ function updateCamera(dt) {
   const fx = Math.sin(T.h), fz = Math.cos(T.h), shake = Math.min(0.25, (T.vis || 0) * 0.01);
   interior.forEach(m => { m.visible = S.cam !== 'hood'; });
   uTop.value = S.cam === 'top' ? 1 : 0;
+  for (const k in WALLS) for (const im of WALLS[k]) im.visible = S.cam !== 'top';
   if (S.cam === 'hood') {
     camera.fov = 70; truck.updateMatrixWorld(true); eye.getWorldPosition(camera.position); eye.getWorldQuaternion(camera.quaternion);
     camera.position.y += (Math.random() - .5) * shake * 0.5;
