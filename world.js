@@ -145,7 +145,7 @@ export function surface(x, z, info) {
   if (!q.seg) { if (info) { info.onRoad = false; info.paved = false; info.edge = 99; info.road = -1; info.terrain = b + L; info.type = ''; } return b + L; }
   const e = q.edge, inf = 1 - smoothstep(0, 14, e);
   const h = b + L * (1 - inf) + roadBump(x, z, q.seg) * inf;
-  const sink = 0.45 * (1 - smoothstep(0, 6, e));
+  const sink = 0.25 * (1 - smoothstep(0, 6, e));
   if (info) { info.onRoad = e <= 0; info.paved = q.seg.paved; info.edge = e; info.road = q.seg.r; info.terrain = h - sink; info.type = q.seg.type; }
   return e <= 0 ? h : h - sink;
 }
@@ -260,22 +260,21 @@ export function* buildWindow(cx, cz, quality = 1) {
   cx = Math.round(cx / step) * step; cz = Math.round(cz / step) * step;
   const out = { cx, cz };
   // terrain
-  const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), info = {};
+  const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), spl = new Float32Array(n * n), info = {};
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       const x = cx - half + c * step, z = cz - half + r * step, k = r * n + c;
       surface(x, z, info);
       pos[k * 3] = x; pos[k * 3 + 1] = info.terrain; pos[k * 3 + 2] = z;
-      uv[k * 2] = x / 9; uv[k * 2 + 1] = z / 9;
+      uv[k * 2] = x / 4.5; uv[k * 2 + 1] = z / 4.5;
       const e = info.edge, lv = 0.22 * noise(x / 7 + 5, z / 7 + 9) + 0.75 * noise(x / 28 + 31, z / 28 + 17) * 0.3;
       const g = 0.5 + 0.5 * noise(x / 60 + 7, z / 60 - 3), clear = clearingAt(x, z);
-      // jungle floor: uluhe ferns and moss, lava rock showing through where the ground humps
-      let R = 0.20 + 0.10 * g, G = 0.36 + 0.16 * g, B = 0.12 + 0.04 * g;
+      // tints over the forest floor photo: mossy under jungle, dark where lava rock humps up, greener in mowed yards
+      let R = 0.62 + 0.12 * g, G = 0.78 + 0.14 * g, B = 0.5 + 0.08 * g;
       const rock = smoothstep(0.12, 0.3, lv);
-      R = lerp(R, 0.19, rock); G = lerp(G, 0.18, rock); B = lerp(B, 0.17, rock);
-      R = lerp(R, 0.33, clear * 0.8); G = lerp(G, 0.52, clear * 0.8); B = lerp(B, 0.2, clear * 0.8);
-      const sh = 1 - smoothstep(0, 4, e); // cinder shoulder
-      R = lerp(R, info.paved ? 0.3 : 0.42, sh); G = lerp(G, info.paved ? 0.27 : 0.24, sh); B = lerp(B, info.paved ? 0.24 : 0.18, sh);
+      R = lerp(R, 0.42, rock); G = lerp(G, 0.42, rock); B = lerp(B, 0.42, rock);
+      R = lerp(R, 0.62, clear * 0.8); G = lerp(G, 1.0, clear * 0.8); B = lerp(B, 0.42, clear * 0.8);
+      spl[k] = (1 - smoothstep(0.5, 4.5, e)) * (info.paved ? 0.55 : 1); // cinder shoulder
       col[k * 3] = R; col[k * 3 + 1] = G; col[k * 3 + 2] = B;
     }
     if (r % 20 === 19) yield 0.4 * r / n;
@@ -289,6 +288,7 @@ export function* buildWindow(cx, cz, quality = 1) {
   tg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  tg.setAttribute('splat', new THREE.BufferAttribute(spl, 1));
   tg.setIndex(new THREE.BufferAttribute(idx, 1));
   tg.computeVertexNormals();
   out.terrain = tg;
@@ -318,7 +318,7 @@ export function* buildWindow(cx, cz, quality = 1) {
       const nx = -tz, nz = tx, base = buf.p.length / 3;
       for (let o = 0; o < 7; o++) {
         const x = p.x + nx * offs[o], z = p.z + nz * offs[o];
-        let y = (o === 0 || o === 6) ? surface(p.x + nx * offs[o] * 0.9, p.z + nz * offs[o] * 0.9, null) - 0.9 : surface(x, z, null) + lift;
+        let y = (o === 0 || o === 6) ? terrainY(x, z) + 0.04 + lift * 0.5 : surface(x, z, null) + lift;
         buf.p.push(x, y, z); buf.u.push(us[o], dist / (r.paved ? 7 : 5));
       }
       if (run >= 0) for (let o = 0; o < 6; o++) { const a = run + o, b = base + o; buf.i.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -335,7 +335,7 @@ export function* buildWindow(cx, cz, quality = 1) {
   yield 0.65;
 
   // plants and rocks
-  const P = { ohia: [], fern: [], gfern: [], bush: [], albizia: [], banana: [], rock: [], palm: [] };
+  const P = { ohia: [], fern: [], gfern: [], bush: [], albizia: [], banana: [], rock: [], palm: [], grass: [], thicket: [] };
   const obst = [];
   const cellSz = quality > 1 ? 7 : quality < 1 ? 12 : 9, R2 = WIN.plantR * WIN.plantR;
   const i0 = Math.floor((cx - WIN.plantR) / cellSz), i1 = Math.floor((cx + WIN.plantR) / cellSz);
@@ -364,6 +364,37 @@ export function* buildWindow(cx, cz, quality = 1) {
     }
     if ((i - i0) % 12 === 11) yield 0.65 + 0.3 * (i - i0) / (i1 - i0 + 1);
   }
+  // understory: uluhe fern and ginger thickets fill the ground between trees, so there's no bare lawn
+  const TS = quality > 1 ? 5 : quality < 1 ? 6.5 : 5.5, TR = 320, TR2 = TR * TR;
+  for (let i = Math.floor((cx - TR) / TS); i <= Math.floor((cx + TR) / TS); i++) for (let j = Math.floor((cz - TR) / TS); j <= Math.floor((cz + TR) / TS); j++) {
+    const x = (i + 0.5 + 0.8 * (hash2(i + 401, j) - 0.5)) * TS, z = (j + 0.5 + 0.8 * (hash2(i, j + 401) - 0.5)) * TS;
+    if ((x - cx) ** 2 + (z - cz) ** 2 > TR2) continue;
+    const hh = hash2(i * 3 + 11, j * 5 + 7); if (hh < 0.2) continue;
+    const q = roadAt(x, z); if (q.seg && q.edge < 2.2) continue;
+    const cl = clearingAt(x, z); if (cl > 0.55) continue;
+    P.thicket.push(x, surface(x, z, null) - 0.25, z, 0.8 + 0.6 * hh * (1 - cl), hh * 31);
+  }
+  // tall roadside grass, both sides of every lane in reach
+  const GR = Math.min(WIN.plantR, 300), GR2 = GR * GR, gstep = quality > 1 ? 1.7 : quality < 1 ? 2.6 : 2.1;
+  roads.forEach((r, ri) => {
+    let acc = 0;
+    for (let k = 0; k < r.pts.length - 1; k++) {
+      const a = r.pts[k], b = r.pts[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / L, tz = (b.z - a.z) / L;
+      for (let d = acc; d < L; d += gstep) {
+        const px = a.x + tx * d, pz = a.z + tz * d;
+        if ((px - cx) ** 2 + (pz - cz) ** 2 > GR2) continue;
+        for (const sd of [-1, 1]) {
+          const hh = hash2(Math.round(px * 3) + sd * 7, Math.round(pz * 3));
+          if (hh < 0.18) continue;
+          const off = r.w / 2 + 0.6 + 2.8 * hash2(Math.round(pz * 5), Math.round(px * 5) + sd), x = px - tz * sd * off, z = pz + tx * sd * off;
+          if (clearingAt(x, z) > 0.6 && hh < 0.6) continue;
+          const q = roadAt(x, z); if (q.seg && q.edge < 0.3) continue;
+          P.grass.push(x, surface(x, z, null) - 0.2, z, 0.7 + 0.6 * hh, hh * 40);
+        }
+      }
+      acc = (acc - L) % gstep; if (acc < 0) acc += gstep;
+    }
+  });
   out.plants = P;
   // houses in the window
   out.houses = HOUSES.filter(hs => Math.abs(hs.x - cx) < half - 20 && Math.abs(hs.z - cz) < half - 20)
