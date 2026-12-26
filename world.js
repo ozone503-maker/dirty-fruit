@@ -9,7 +9,8 @@ export const LAT0 = PLACES.flashtown.lat, LON0 = PLACES.flashtown.lon;
 const MX = 111320 * Math.cos(LAT0 * Math.PI / 180), MZ = 110574;
 export function toWorld(lon, lat) { return { x: (lon - LON0) * MX, z: -(lat - LAT0) * MZ }; }
 export function toLonLat(x, z) { return { lon: LON0 + x / MX, lat: LAT0 - z / MZ }; }
-export const BOUNDS = { x0: -4300, x1: 2450, z0: -10100, z1: 2450 };
+// The playable map is Eden Roc and its edges: Volcano Road on the northwest, the road ends toward Mountain View up north.
+export const BOUNDS = { x0: -5700, x1: 3200, z0: -5800, z1: 3950 };
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -57,11 +58,30 @@ export const ELEV_AT_FLASHTOWN = E0; // meters above sea level
 
 // ---------- roads ----------
 const WIDTH = { P: 8.5, T: 7, R: 6, U: 6, L: 5, K: 3.6 };
-export const roads = ROADS.map(([name, type, s, arr]) => {
-  const pts = [];
-  for (let k = 0; k < arr.length; k += 2) pts.push(toWorld(-155 - arr[k] / 1e5, 19 + arr[k + 1] / 1e5));
-  let len = 0; for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
-  return { name, type, paved: s === 'a', w: WIDTH[type], pts, len };
+// Roads are clipped to a box a little bigger than the map, so they run on past the edge.
+const CLIP = { x0: BOUNDS.x0 - 150, x1: BOUNDS.x1 + 150, z0: BOUNDS.z0 - 150, z1: BOUNDS.z1 + 150 };
+const inClip = p => p.x >= CLIP.x0 && p.x <= CLIP.x1 && p.z >= CLIP.z0 && p.z <= CLIP.z1;
+function clipCross(a, b) { // point where a (inside) to b (outside) leaves the box
+  let t = 1;
+  if (b.x < CLIP.x0) t = Math.min(t, (CLIP.x0 - a.x) / (b.x - a.x)); if (b.x > CLIP.x1) t = Math.min(t, (CLIP.x1 - a.x) / (b.x - a.x));
+  if (b.z < CLIP.z0) t = Math.min(t, (CLIP.z0 - a.z) / (b.z - a.z)); if (b.z > CLIP.z1) t = Math.min(t, (CLIP.z1 - a.z) / (b.z - a.z));
+  return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+}
+export const roads = [];
+ROADS.forEach(([name, type, s, arr]) => {
+  const all = [];
+  for (let k = 0; k < arr.length; k += 2) all.push(toWorld(-155 - arr[k] / 1e5, 19 + arr[k + 1] / 1e5));
+  let pts = [];
+  const flush = () => {
+    if (pts.length > 1) { let len = 0; for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z); roads.push({ name, type, paved: s === 'a', w: WIDTH[type], pts, len }); }
+    pts = [];
+  };
+  for (let k = 0; k < all.length; k++) {
+    const p = all[k], ins = inClip(p), prev = all[k - 1];
+    if (ins) { if (prev && !inClip(prev)) pts.push(clipCross(p, prev)); pts.push(p); }
+    else if (prev && inClip(prev)) { pts.push(clipCross(prev, p)); flush(); }
+  }
+  flush();
 });
 
 const CELL = 40;
@@ -168,19 +188,33 @@ function fromPlace(pl, filter) {
   return { p: { x: n.x, z: n.z, tx: n.tx, tz: n.tz, r: n.r }, side };
 }
 const ft = fromPlace(PLACES.flashtown, r => r.name === 'Punahele Street');
-const po = fromPlace(PLACES.postOffice, r => r.type === 'P');
-const mk = fromPlace(PLACES.market, r => r.type === 'P');
+function nearRoad(name, x, z) { const n = nearestOnRoads(x, z, r => r.name === name); return { x: n.x, z: n.z, tx: n.tx, tz: n.tz, r: n.r }; }
+// The post office and the Saturday market are in Mountain View, past the north edge of Eden Roc.
+// Their drop-offs are hand-off points on South Kopua Road, the road out of Eden Roc toward town in the map data.
+// (Volcano Road runs along the northwest edge, but the OSM data has no lane joining it inside the map.)
+const poGate = nearRoad('South Kopua Road', -1244, -5668), mkGate = nearRoad('South Kopua Road', -851, -5244);
+// The crew. Safe houses are game spots on real Eden Roc streets, not anyone's real address.
+export const CREW = [
+  { id: 'jessie', name: 'Jessie', tag: 'Ozone', color: '#ff7a2f' },
+  { id: 'ryan', name: 'Ryan', tag: 'Ninjaneer', color: '#3fa9f5', road: 'Jungle King Drive', f: 0.55, side: 1 },
+  { id: 'dirtyblakk', name: 'Dirty Blakk', tag: 'Kudoken', color: '#a259ff', road: 'Waimaka O Pele Road', f: 0.72, side: -1 },
+  { id: 'jeff', name: 'Jeff', tag: 'Straight Lace', color: '#8bc34a', road: 'Ohia-Lani Road', f: 0.35, side: 1 },
+  { id: 'dia', name: 'Dia', tag: '', color: '#ef4444', road: 'Kaleponi Road', f: 0.6, side: -1 },
+  { id: 'maxwell', name: 'Maxwell Edison', tag: '', color: '#f2c230', road: 'Ala Road', f: 0.75, side: 1 },
+  { id: 'vidu', name: 'Vidu', tag: '', color: '#22d3ee', road: 'Kahikopele Street', f: 0.5, side: -1 }
+];
 export const LANDMARKS = [
-  landmark('flashtown', 'FlashTown', 'home', ft.p, ft.side, 20, { note: PLACES.flashtown.note }),
-  landmark('post', 'Post Office', 'post', po.p, po.side, 16, { note: PLACES.postOffice.note }),
-  landmark('market', 'Farmers Market', 'market', mk.p, mk.side, 18, { note: PLACES.market.note }),
+  landmark('flashtown', 'FlashTown', 'home', ft.p, ft.side, 20, { note: PLACES.flashtown.note, crew: 'jessie', color: '#ff7a2f' }),
+  landmark('post', 'Post Office run', 'post', poGate, 1, 9, { note: 'South Kopua Road to Mountain View' }),
+  landmark('market', 'Saturday market run', 'market', mkGate, -1, 9, { note: 'South Kopua Road to the Hilo Coffee Mill' }),
   // Fruit stands are game spots on real Eden Roc streets, not real businesses.
   landmark('papaya', 'Papaya stand', 'stand', pointOnRoad('Kaimana Street', 0.55), 1, 7, { fruit: 'papaya', color: '#ff9a2e' }),
   landmark('lilikoi', 'Lilikoi patch', 'stand', pointOnRoad('Noio Street', 0.45), -1, 7, { fruit: 'lilikoi', color: '#f2c230' }),
   landmark('rambutan', 'Rambutan farm', 'stand', pointOnRoad('Nene Street', 0.4), 1, 7, { fruit: 'rambutan', color: '#e0302a' }),
   landmark('avocado', 'Avocado orchard', 'stand', pointOnRoad('Lelia Street', 0.62), -1, 7, { fruit: 'avocado', color: '#5d7d2a' }),
   landmark('mtnapple', 'Mountain apple tree', 'stand', pointOnRoad('Ohia Avenue', 0.7), 1, 7, { fruit: 'mountain apple', color: '#c8215c' }),
-  landmark('banana', 'Banana grove', 'stand', pointOnRoad('Ala Naualani Road', 0.3), -1, 7, { fruit: 'apple banana', color: '#e8d84a' })
+  landmark('banana', 'Banana grove', 'stand', pointOnRoad('Ala Naualani Road', 0.3), -1, 7, { fruit: 'apple banana', color: '#e8d84a' }),
+  ...CREW.filter(c => c.road).map(c => landmark('safe-' + c.id, c.name + "'s safe house", 'safe', pointOnRoad(c.road, c.f), c.side, 16, { crew: c.id, color: c.color }))
 ];
 export const START = (() => { const l = LANDMARKS[0]; return { x: l.stop.x, z: l.stop.z, h: Math.atan2(ft.p.tx, ft.p.tz) }; })();
 

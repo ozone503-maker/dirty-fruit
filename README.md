@@ -1,19 +1,33 @@
 # Jungle Smuggler: Eden Roc
 
-FlashTown truck, real volcano roads of Eden Roc and Mountain View on the Big Island. Haul Fruity Puppy jars and fresh fruit through ohia and hapuu fern jungle, over cinder lanes, lava heaves and potholes. Drive smooth or the jars break.
+FlashTown truck, real volcano roads of Eden Roc on the Big Island. Haul Fruity Puppy jars and fresh fruit through ohia and hapuu fern jungle, over cinder lanes, lava heaves and potholes. Drive smooth or the jars break.
 
 Built on the Night Driver skeleton (ozone503-maker/night-driver): same title screen layout, SMOOTH and mode pills, wallet pill, crew line, thumb on top steering wheel, REV, BRAKE, GAS and SHIFT pads, 5 speed gearbox with auto shift and clean shift bonus. Ipo rides along in the crew line slot where Ruch sits in Night Driver.
 
-Game loop: load 12 jars at FlashTown on Punahele Street, ship them from the Mountain View Post Office, pick up fruit at an Eden Roc stand, sell it at the Saturday farmers market at Hilo Coffee Mill, repeat. Payouts in KDU. Hard bumps crack jars and bruise fruit.
+Game loop: load 12 jars at FlashTown on Punahele Street, pick up fruit at an Eden Roc stand, and run each load either to a crew safe house or out to town. Town runs hand off at the top of South Kopua Road, the road out of Eden Roc toward Mountain View: one stop for the Post Office, one for the Saturday market at Hilo Coffee Mill. Every lap a different crew member gets a drop. Payouts in KDU. Hard bumps crack jars and bruise fruit.
 
-Views: HOOD (default, Night Driver style), CHASE, TOP. Minimap top right, tap it for the full map.
+## Crew and safe houses
+
+Roster from BROBOTSvsHUMANSvsALIENS (brobots-fighter) art, standing out front of each safe house:
+
+- Jessie (Ozone): FlashTown
+- Ryan: Jungle King Drive
+- Dirty Blakk: Waimaka O Pele Road
+- Jeff: Ohia-Lani Road
+- Dia: Kaleponi Road
+- Maxwell Edison: Ala Road
+- Vidu: Kahikopele Street
+
+Safe houses are game spots on real streets, not anyone's real address. Art in art/crew/ (512 px webp cut from the fighter cutouts; Maxwell from his stance frame, Ryan and Jeff from the redraw-v5 cutouts).
+
+Views: HOOD (default, Night Driver style), CHASE, TOP. Minimap top right, tap it for the full map. The map is Eden Roc and its edges only.
 
 ## World data
 
-- Roads: 84 real roads from OpenStreetMap (Eden Roc lanes, Ohia Ave, Palainui Ave, Kahikopele St, South Kopua Rd, Volcano Rd HI 11, Mountain View streets), pulled Dec 25 2026. Roads © OpenStreetMap contributors, ODbL.
-- Elevation: SRTM 30 m grid, about 300 m of drop from upper Eden Roc to Mountain View.
-- Places: FlashTown (11-1827 Punahele St), Mountain View Post Office (18-1350 Volcano Rd), Hilo Coffee Mill farmers market (17-995 New Volcano Rd). The 6 fruit stands are game spots on real streets.
-- About 760 post-and-pier homes with catchment tanks placed along the lanes.
+- Roads: real roads from OpenStreetMap (Eden Roc lanes, Ohia Ave, Palainui Ave, Kahikopele St, South Kopua Rd, Volcano Rd HI 11 on the northwest edge), pulled Dec 25 2026, clipped to Eden Roc. Roads © OpenStreetMap contributors, ODbL. Pikake St and Volcano Rd have no joining lane inside the map in the OSM data.
+- Elevation: SRTM 30 m grid (OpenTopoData), 16 x 15 points covering Eden Roc.
+- Places: FlashTown (11-1827 Punahele St). The 6 fruit stands are game spots on real streets.
+- About 680 post-and-pier homes with catchment tanks placed along the lanes.
 
 ## Files
 
@@ -28,4 +42,5 @@ Keyboard: arrows or WASD, Space brakes, R reverse, E and Q shift, C view, M map,
 ## Crew status board
 
 - Claude Dec 25 2026: first build on the Night Driver skeleton with the real Eden Roc world. Tested headless (pedals, wheel, gearbox, cameras, map, deliveries), not yet on a phone GPU.
+- Claude Dec 25 2026, later: crew roster with safe houses, map cut to Eden Roc, town drop-offs moved to the top of South Kopua Road. Tested headless (every stop reachable by road, full job loop through all six crew), not yet on a phone GPU.
 - [ ] Jessie phone playtest verdict
