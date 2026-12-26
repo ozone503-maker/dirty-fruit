@@ -198,7 +198,7 @@ function textTex(lines, { w = 512, h = 128, bg = '#1e5b3a', fg = '#fff', font = 
   }, false);
 }
 
-// Photo textures: Poly Haven CC0 (asphalt_02, brick_gravel, leafy_grass, bark_brown_02), shipped in art/tex.
+// Photo textures: Poly Haven CC0 (asphalt_02, brick_gravel regraded to basalt, leafy_grass, bark_brown_02), shipped in art/tex.
 // The stand-ins above stay if a file can't load.
 const TL = new THREE.TextureLoader();
 function loadTex(url, srgb, ok) {
@@ -217,14 +217,14 @@ const M = {
   far: STD({ vertexColors: true, roughness: 1 }),
   hwy: STD({ map: texAsphalt, roughness: 0.85, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   paved: STD({ map: texAsphalt, roughness: 0.88, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-  cinder: STD({ map: texCinder, color: 0x8c6c64, roughness: 0.95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  cinder: STD({ map: texCinder, color: 0xb4b2ae, roughness: 0.95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   bark: STD({ map: texBark, color: 0xb0a090 }),
   pale: STD({ map: texBark, color: 0xd8d0c0 }),
   ohia: foliage(texOhiaCard, { color: 0xa6c48a }),
   albizia: foliage(texAlbiziaCard),
   frond: foliage(texFrondCard),
-  grass: foliage(texGrassCard, { roughness: 0.85 }),
-  thicket: foliage(texThicketCard),
+  grass: foliage(texGrassCard, { roughness: 0.85, color: 0xb4c79c }),
+  thicket: foliage(texThicketCard, { color: 0x9db886 }),
   fur: STD({ map: texFur }),
   banana: foliage(texBananaCard),
   stem: STD({ color: 0x7a9a4a }),
@@ -236,19 +236,22 @@ const M = {
 };
 photo('grass', [M.terrain]);
 photo('asphalt', [M.hwy, M.paved]);
-photo('cinder', [M.cinder]);
+photo('gravel', [M.cinder]);
 photo('bark', [M.bark, M.pale, M.wood], false);
 // terrain: blend in the cinder gravel along the shoulders (splat weight comes from world.js)
-const cinderPhoto = { value: texCinder };
-loadTex('art/tex/cinder_diff.jpg', true, t => { cinderPhoto.value = t; });
+const cinderPhoto = { value: texCinder }, floorPhoto = { value: texGround };
+loadTex('art/tex/gravel_diff.jpg', true, t => { cinderPhoto.value = t; });
+loadTex('art/jungle/jungle-floor.webp', true, t => { floorPhoto.value = t; });
 M.terrain.onBeforeCompile = sh => {
-  sh.uniforms.uCinder = cinderPhoto;
-  sh.vertexShader = 'attribute float splat;\nvarying float vSplat;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvSplat = splat;');
-  sh.fragmentShader = 'uniform sampler2D uCinder;\nvarying float vSplat;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  sh.uniforms.uCinder = cinderPhoto; sh.uniforms.uFloor = floorPhoto;
+  sh.vertexShader = 'attribute float splat;\nattribute float jungle;\nvarying float vSplat;\nvarying float vJungle;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvSplat = splat; vJungle = jungle;');
+  sh.fragmentShader = 'uniform sampler2D uCinder;\nuniform sampler2D uFloor;\nvarying float vSplat;\nvarying float vJungle;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     #ifdef USE_MAP
     vec3 m2 = texture2D(map, vMapUv * 0.21 + vec2(0.37, 0.11)).rgb;
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * m2 * 2.4, 0.4);
-    vec3 cin = texture2D(uCinder, vMapUv * 1.6).rgb * vec3(0.62, 0.46, 0.42);
+    vec3 flo = texture2D(uFloor, vMapUv * 0.8).rgb * vColor.rgb * 1.35;
+    diffuseColor.rgb = mix(diffuseColor.rgb, flo, clamp(vJungle, 0.0, 1.0) * 0.85);
+    vec3 cin = texture2D(uCinder, vMapUv * 1.6).rgb * vec3(0.78, 0.77, 0.78);
     diffuseColor.rgb = mix(diffuseColor.rgb, cin, clamp(vSplat, 0.0, 1.0));
     #endif`);
 };
@@ -434,6 +437,77 @@ Object.assign(HP, {
 });
 for (const k in HP) { HP[k].count = 0; HP[k].frustumCulled = false; HP[k].castShadow = true; HP[k].receiveShadow = true; scene.add(HP[k]); }
 const MAIL_COLS = ['#2d2d2d', '#c9c9c4', '#2a4a7a', '#7a2a24'].map(c => new THREE.Color(c));
+// ---------- rainforest sprites (Monkey Jockey art): uluhe banks, hapuu, loulu, canopy band, potholes ----------
+const SPRITE_FILES = { fern: 'fern', hapuu: 'hapuu-a', loulu: 'loulu', palm: 'palm', trunk: 'moss-trunk', ginger: 'ginger', heliconia: 'heliconia', taro: 'taro', rock: 'lava-rock' };
+const SPRITE_ASPECT = { fern: 1, hapuu: 1.5, loulu: 1.5, palm: 1.5, trunk: 1.5, ginger: 1, heliconia: 1, taro: 1, rock: 1 };
+const SPRITE_CAP = { fern: 9000, hapuu: 900, loulu: 300, palm: 250, trunk: 300, ginger: 400, heliconia: 300, taro: 500, rock: 400 };
+const uTop = { value: 0 };
+function spriteMat(file, aspect) {
+  const m = new THREE.MeshBasicMaterial({ color: 0xe8ecdf, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
+  TL.load('art/jungle/' + file + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; m.map = t; m.needsUpdate = true; });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uTop = uTop;
+    sh.vertexShader = 'uniform float uTop;\nvarying float vH;\n' + sh.vertexShader.replace('#include <project_vertex>', `
+      vec4 c0 = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+      float sx = instanceMatrix[0].x, sy = instanceMatrix[1].y;
+      vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+      vec3 camU = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+      vec3 rr = normalize(vec3(camR.x, camR.y * uTop, camR.z) + 1e-4);
+      vec3 uu = normalize(mix(vec3(0.0, 1.0, 0.0), camU, uTop * 0.85));
+      vec3 wp = c0.xyz + rr * transformed.x * sx + uu * transformed.y * sy;
+      vH = transformed.y;
+      vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
+      gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader = 'varying float vH;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= 0.62 + 0.38 * smoothstep(0.0, 0.35, vH);');
+  };
+  m.customProgramCacheKey = () => 'sprite';
+  return m;
+}
+const SPR = {};
+for (const k in SPRITE_FILES) {
+  const g = new THREE.PlaneGeometry(SPRITE_ASPECT[k] === 1 ? 1 : 1 / SPRITE_ASPECT[k], 1).translate(0, 0.5, 0);
+  const im = new THREE.InstancedMesh(g, spriteMat(SPRITE_FILES[k]), SPRITE_CAP[k]);
+  im.count = 0; im.frustumCulled = false; scene.add(im); SPR[k] = im;
+}
+// hapuu-b mixes in with hapuu-a so the tree ferns don't all match
+SPR.hapuu2 = new THREE.InstancedMesh(new THREE.PlaneGeometry(1 / 1.5, 1).translate(0, 0.5, 0), spriteMat('hapuu-b'), 900); SPR.hapuu2.count = 0; SPR.hapuu2.frustumCulled = false; scene.add(SPR.hapuu2);
+const bandMat = new THREE.MeshBasicMaterial({ color: 0xdde3d4, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
+TL.load('art/jungle/canopy-band.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; bandMat.map = t; bandMat.needsUpdate = true; });
+const BANDS = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.43).translate(0, 0.215, 0), bandMat, 600); BANDS.count = 0; BANDS.frustumCulled = false; scene.add(BANDS);
+// pothole: dark wet basalt mud with a broken rim
+const texHole = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+  gr.addColorStop(0, 'rgba(14,13,12,0.98)'); gr.addColorStop(0.55, 'rgba(22,20,18,0.96)'); gr.addColorStop(0.82, 'rgba(48,45,41,0.8)'); gr.addColorStop(1, 'rgba(60,57,52,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 70; i++) { const a = rand() * 6.283, r = 38 + rand() * 20; g.fillStyle = `rgba(${40 + rand() * 50},${38 + rand() * 46},${36 + rand() * 40},${0.5 + rand() * 0.5})`; g.beginPath(); g.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 1.5 + rand() * 3.5, 0, 6.283); g.fill(); }
+  g.fillStyle = 'rgba(70,80,84,0.16)'; g.beginPath(); g.ellipse(58, 56, 14, 7, -0.4, 0, 6.283); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const HOLES = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), STD({ map: texHole, transparent: true, depthWrite: false, roughness: 0.55, envMapIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 3000);
+HOLES.count = 0; HOLES.frustumCulled = false; HOLES.receiveShadow = true; HOLES.renderOrder = 2; scene.add(HOLES);
+const _c = new THREE.Color();
+function applySprites(w) {
+  const sp = w.sprites || {}; let n2 = 0; SPR.hapuu2.count = 0;
+  for (const k in SPRITE_FILES) {
+    const arr = sp[k] || [], im = SPR[k]; let n = 0;
+    for (let i = 0; i < arr.length; i += 5) {
+      const s = arr[i + 3], f = arr[i + 4], tgt = (k === 'hapuu' && (i / 5) % 2 === 1) ? SPR.hapuu2 : im, ix = tgt === im ? n : n2;
+      if (tgt === im ? n >= SPRITE_CAP[k] : n2 >= 900) continue;
+      _p.set(arr[i], arr[i + 1], arr[i + 2]); _s.set(s * f, s, s); tgt.setMatrixAt(ix, _m.compose(_p, _q.identity(), _s));
+      const v = ((arr[i] * 0.37 + arr[i + 2] * 0.61) % 1 + 1) % 1; _c.setRGB(0.84 + 0.2 * v, 0.88 + 0.16 * ((v * 7.3) % 1), 0.8 + 0.14 * v); tgt.setColorAt(ix, _c);
+      if (tgt === im) n++; else n2++;
+    }
+    im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  }
+  SPR.hapuu2.count = n2; SPR.hapuu2.instanceMatrix.needsUpdate = true; if (SPR.hapuu2.instanceColor) SPR.hapuu2.instanceColor.needsUpdate = true;
+  const b = w.band || []; let nb = 0;
+  for (let i = 0; i < b.length && nb < 600; i += 5) { _q.setFromAxisAngle(Y, b[i + 3] + Math.PI / 2); _p.set(b[i], b[i + 1], b[i + 2]); _s.set(b[i + 4], b[i + 4], b[i + 4]); BANDS.setMatrixAt(nb++, _m.compose(_p, _q, _s)); }
+  BANDS.count = nb; BANDS.instanceMatrix.needsUpdate = true;
+  const h = w.holes || []; let nh = 0;
+  for (let i = 0; i < h.length && nh < 3000; i += 5) { _q.setFromAxisAngle(Y, i * 0.37); _p.set(h[i], h[i + 1], h[i + 2]); const r = h[i + 3] * 0.95; _s.set(r, 1, r * (0.8 + 0.3 * ((i * 0.618) % 1))); HOLES.setMatrixAt(nh++, _m.compose(_p, _q, _s)); }
+  HOLES.count = nh; HOLES.instanceMatrix.needsUpdate = true;
+}
 const PTRUCK_COLS = ['#8a1f1a', '#d8d4c8', '#2c4a6a', '#3b5a3a', '#b88a3a', '#5a5a5c', '#6f2f2a'].map(c => new THREE.Color(c));
 const BODY_COLS = ['#e8e2d2', '#b9cdb0', '#d8c7a0', '#a9c4cf', '#cfb7a2', '#efe9dc'].map(c => new THREE.Color(c));
 const ROOF_COLS = ['#5f8a63', '#a14b3a', '#9aa0a2', '#6d6a66'].map(c => new THREE.Color(c));
@@ -481,6 +555,7 @@ function applyWindow(w) {
     }
   });
   for (const k in HP) { HP[k].count = k === 'fence' ? nf : (k === 'ptruck' || k === 'ptire' || k === 'pglass') ? nt : hs.length; HP[k].instanceMatrix.needsUpdate = true; if (HP[k].instanceColor) HP[k].instanceColor.needsUpdate = true; }
+  applySprites(w);
   win = w;
 }
 
@@ -991,6 +1066,7 @@ addEventListener('wheel', e => { if (S.cam === 'top') S.topH = clamp(S.topH * (e
 function updateCamera(dt) {
   const fx = Math.sin(T.h), fz = Math.cos(T.h), shake = Math.min(0.25, (T.vis || 0) * 0.01);
   interior.forEach(m => { m.visible = S.cam !== 'hood'; });
+  uTop.value = S.cam === 'top' ? 1 : 0;
   if (S.cam === 'hood') {
     camera.fov = 70; truck.updateMatrixWorld(true); eye.getWorldPosition(camera.position); eye.getWorldQuaternion(camera.quaternion);
     camera.position.y += (Math.random() - .5) * shake * 0.5;

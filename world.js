@@ -122,6 +122,11 @@ export function roadAt(x, z) {
 }
 
 // ---------- surface ----------
+// the pothole in grid cell i,j, if there is one: center and radius (same numbers the truck feels)
+export function potholeCell(i, j, prob) {
+  const C = 5; if (hash2(i, j) > prob) return null;
+  return { x: (i + 0.3 + 0.4 * hash2(i + 71, j)) * C, z: (j + 0.3 + 0.4 * hash2(i, j + 53)) * C, R: 0.7 + 0.8 * hash2(i + 3, j + 9), d: 0.14 + 0.24 * hash2(i + 5, j + 2) };
+}
 function pothole(x, z, prob) {
   const C = 5, i = Math.floor(x / C), j = Math.floor(z / C);
   if (hash2(i, j) > prob) return 0;
@@ -262,7 +267,7 @@ export function* buildWindow(cx, cz, quality = 1) {
   cx = Math.round(cx / step) * step; cz = Math.round(cz / step) * step;
   const out = { cx, cz };
   // terrain
-  const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), spl = new Float32Array(n * n), info = {};
+  const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), spl = new Float32Array(n * n), jng = new Float32Array(n * n), info = {};
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       const x = cx - half + c * step, z = cz - half + r * step, k = r * n + c;
@@ -279,7 +284,8 @@ export function* buildWindow(cx, cz, quality = 1) {
       const shade = smoothstep(9, 26, e) * (1 - clear) * (0.55 + 0.45 * noise(x / 18 + 2, z / 18 + 6));
       R *= 1 - 0.66 * shade; G *= 1 - 0.52 * shade; B *= 1 - 0.62 * shade;
       R = lerp(R, 0.86, clear * 0.8); G = lerp(G, 1.12, clear * 0.8); B = lerp(B, 0.7, clear * 0.8);
-      spl[k] = (1 - smoothstep(0.5, 4.5, e)) * (info.paved ? 0.55 : 1); // cinder shoulder
+      spl[k] = (1 - smoothstep(0.5, 4.5, e)) * (info.paved ? 0.55 : 1); // gravel shoulder
+      jng[k] = (1 - clear) * (0.75 + 0.25 * smoothstep(2, 12, e)); // mossy lava jungle floor
       col[k * 3] = R; col[k * 3 + 1] = G; col[k * 3 + 2] = B;
     }
     if (r % 20 === 19) yield 0.4 * r / n;
@@ -294,6 +300,7 @@ export function* buildWindow(cx, cz, quality = 1) {
   tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   tg.setAttribute('splat', new THREE.BufferAttribute(spl, 1));
+  tg.setAttribute('jungle', new THREE.BufferAttribute(jng, 1));
   tg.setIndex(new THREE.BufferAttribute(idx, 1));
   tg.computeVertexNormals();
   out.terrain = tg;
@@ -378,7 +385,7 @@ export function* buildWindow(cx, cz, quality = 1) {
     const x = (i + 0.5 + 0.8 * (hash2(i + 401, j) - 0.5)) * TS, z = (j + 0.5 + 0.8 * (hash2(i, j + 401) - 0.5)) * TS;
     if ((x - cx) ** 2 + (z - cz) ** 2 > TR2) continue;
     const hh = hash2(i * 3 + 11, j * 5 + 7); if (hh < 0.2) continue;
-    const q = roadAt(x, z); if (q.seg && q.edge < 2.2) continue;
+    const q = roadAt(x, z); if (q.seg && q.edge < 7) continue; // the uluhe bank owns the first meters
     const cl = clearingAt(x, z); if (cl > 0.55) continue;
     P.thicket.push(x, surface(x, z, null) - 0.25, z, 0.8 + 0.6 * hh * (1 - cl), hh * 31);
   }
@@ -395,7 +402,7 @@ export function* buildWindow(cx, cz, quality = 1) {
           const hh = hash2(Math.round(px * 3) + sd * 7, Math.round(pz * 3));
           if (hh < 0.18) continue;
           const off = r.w / 2 + 0.6 + 2.8 * hash2(Math.round(pz * 5), Math.round(px * 5) + sd), x = px - tz * sd * off, z = pz + tx * sd * off;
-          if (clearingAt(x, z) > 0.6 && hh < 0.6) continue;
+          const clg = clearingAt(x, z); if ((clg > 0.6 && hh < 0.6) || (clg < 0.3 && hh < 0.7)) continue; // the uluhe bank covers the jungle side
           const q = roadAt(x, z); if (q.seg && q.edge < 0.3) continue;
           P.grass.push(x, surface(x, z, null) - 0.2, z, 0.7 + 0.6 * hh, hh * 40);
         }
@@ -403,6 +410,81 @@ export function* buildWindow(cx, cz, quality = 1) {
       acc = (acc - L) % gstep; if (acc < 0) acc += gstep;
     }
   });
+  // Roadside jungle walls from the Monkey Jockey rainforest art: uluhe fern banks right at the shoulder,
+  // hapuu, loulu and mossy trunks behind them, a hanging canopy band overhead, ginger, taro and lava rock in front.
+  const SP = { fern: [], hapuu: [], loulu: [], palm: [], trunk: [], ginger: [], heliconia: [], taro: [], rock: [] }, BAND = [];
+  const SR = quality < 1 ? 210 : 260, SR2 = SR * SR, fstep = quality > 1 ? 1.5 : quality < 1 ? 2.2 : 1.8;
+  const freeAt = (x, z, m) => { const q = roadAt(x, z); return !q.seg || q.edge > m; };
+  roads.forEach((r, ri) => {
+    let acc = 0, idx = 0;
+    const hw = r.w / 2, big = r.type === 'P' || r.type === 'T';
+    for (let k = 0; k < r.pts.length - 1; k++) {
+      const a = r.pts[k], b = r.pts[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / L, tz = (b.z - a.z) / L;
+      for (let d = acc; d < L; d += fstep, idx++) {
+        const px = a.x + tx * d, pz = a.z + tz * d;
+        if ((px - cx) ** 2 + (pz - cz) ** 2 > SR2) continue;
+        for (const sd of [-1, 1]) {
+          const h1 = hash2(Math.round(px * 7) + sd * 13 + ri, Math.round(pz * 7) - sd * 5), h2 = hash2(Math.round(pz * 11) + 3, Math.round(px * 11) + sd * 17);
+          const put = (arr, off, sc, need = 0.6) => {
+            const x = px - tz * sd * off, z = pz + tx * sd * off;
+            if (clearingAt(x, z) > 0.5 || !freeAt(x, z, need)) return false;
+            arr.push(x, surface(x, z, null) - 0.15, z, sc, h2 < 0.5 ? -1 : 1); return true;
+          };
+          // uluhe bank, a couple of meters tall, right off the shoulder (wider set back on the highway)
+          put(SP.fern, hw + (big ? 3 : 1.1) + 1.6 * h1, 2.8 + 1.8 * h2);
+          if (h2 > 0.3) put(SP.fern, hw + (big ? 5 : 3.0) + 2.2 * h1, 3.6 + 2.2 * h1, 1.5);
+          // tall layer every few meters
+          if (idx % 2 === 0 || h1 > 0.7) {
+            const off = hw + (big ? 6 : 3.6) + 5 * h2, t = h1;
+            if (t < 0.42) put(t < 0.21 ? SP.hapuu : SP.hapuu, off, 6 + 4 * h2, 2);
+            else if (t < 0.52) put(SP.loulu, off + 2, 10 + 5 * h2, 2);
+            else if (t < 0.6) put(SP.trunk, off + 3, 9 + 4 * h2, 2.5);
+            else if (t < 0.66) put(SP.palm, off + 1, 7 + 3 * h2, 2);
+          }
+          // low color in front of the bank
+          if (idx % 3 === 1) {
+            const t = hash2(idx * 3 + sd, ri * 7 + 1), off = hw + 0.7 + 1.2 * h2;
+            if (t < 0.12) put(SP.ginger, off, 1.4 + 0.8 * h1);
+            else if (t < 0.2) put(SP.heliconia, off, 1.5 + 0.8 * h1);
+            else if (t < 0.36) put(SP.taro, off, 1.3 + 0.9 * h1);
+            else if (t < 0.48) put(SP.rock, off + 0.4, 0.9 + 0.7 * h1);
+          }
+          // hanging canopy band, parallel to the lane, up in the ohia
+          if (idx % Math.round(13 / fstep) === 0) {
+            const off = hw + (big ? 11 : 8) + 3 * h1, x = px - tz * sd * off, z = pz + tx * sd * off;
+            if (clearingAt(x, z) < 0.35 && freeAt(x, z, 4)) BAND.push(x, terrainY(x, z) + 4.5 + 2 * h2, z, Math.atan2(tx, tz), 15 + 4 * h1);
+          }
+        }
+      }
+      acc = (acc - L) % fstep; if (acc < 0) acc += fstep;
+    }
+  });
+  // uluhe also fills the gaps between the thickets deeper in
+  for (let i = Math.floor((cx - 140) / 7); i <= Math.floor((cx + 140) / 7); i++) for (let j = Math.floor((cz - 140) / 7); j <= Math.floor((cz + 140) / 7); j++) {
+    const x = (i + 0.2 + 0.6 * hash2(i + 7, j + 501)) * 7, z = (j + 0.2 + 0.6 * hash2(i + 501, j + 7)) * 7, hh = hash2(i * 5 + 2, j * 3 + 9);
+    if (hh < 0.35 || clearingAt(x, z) > 0.45 || !freeAt(x, z, 6)) continue;
+    SP.fern.push(x, surface(x, z, null) - 0.2, z, 2.4 + 1.8 * hh, hh < 0.67 ? -1 : 1);
+  }
+  out.sprites = SP; out.band = BAND;
+  // potholes you can see: the same cells the truck drops into
+  const HOLES = [], seen = new Set();
+  roads.forEach(r => {
+    const prob = (r.type === 'P' || r.type === 'T') ? 0.01 : r.paved ? 0.05 : 0.34, hw = r.w / 2;
+    for (let k = 0; k < r.pts.length - 1; k++) {
+      const a = r.pts[k], b = r.pts[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / L, tz = (b.z - a.z) / L;
+      for (let d = 0; d < L; d += 2) for (let o = -hw; o <= hw + 0.01; o += 2) {
+        const x = a.x + tx * d - tz * o, z = a.z + tz * d + tx * o;
+        if (Math.abs(x - cx) > half - 6 || Math.abs(z - cz) > half - 6) continue;
+        const i = Math.floor(x / 5), j = Math.floor(z / 5), key = i * 100003 + j;
+        if (seen.has(key)) continue; seen.add(key);
+        const c = potholeCell(i, j, prob); if (!c) continue;
+        const q = roadAt(c.x, c.z); if (!q.seg || q.edge > -0.3) continue;
+        let y = 0; for (const [ox, oz] of [[1.8, 0], [-1.8, 0], [0, 1.8], [0, -1.8]]) y += surface(c.x + ox, c.z + oz, null) / 4;
+        HOLES.push(c.x, y + 0.1, c.z, c.R, c.d * (prob > 0.2 ? 1.25 : 1));
+      }
+    }
+  });
+  out.holes = HOLES;
   out.plants = P;
   // houses in the window
   out.houses = HOUSES.filter(hs => Math.abs(hs.x - cx) < half - 20 && Math.abs(hs.z - cz) < half - 20)

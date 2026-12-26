@@ -33,7 +33,9 @@ Views: CHASE (default), HOOD, TOP. Bright daylight by default; the RAIN button t
 
 - Ground, road and bark photo textures from Poly Haven, CC0: leafy_grass (ground), asphalt_02 (paved roads), brick_gravel (cinder lanes and shoulders), bark_brown_02 (trunks, fences). 1k jpgs in art/tex.
 - Sky lighting: Poly Haven rooitou_park HDRI (CC0), via the pmndrs drei-assets repo, art/sky_park_1k.hdr.
-- Ohia, albizia, hapuu, banana, uluhe and roadside grass are leaf cards drawn in code. Sun shadows follow the truck. The render scale drops step by step if a phone can't hold about 40 fps.
+- Roadside jungle walls use the Rainforest Run art from Monkey Jockey (monkey-jockey-live, assets/art-v2/rainforest), copied to art/jungle: fern banks for the uluhe, two hapuu, loulu, palm, mossy trunk, ginger, heliconia, taro, lava rock, the hanging canopy band and the mossy lava jungle floor. They stand as camera-facing sprites along every lane in reach.
+- Big roads are paved asphalt; the Eden Roc lanes are dark basalt gravel (art/tex/gravel, a regrade of brick_gravel). Potholes you see are the same ones the truck drops into.
+- Ohia, albizia, banana and yard grass are leaf cards drawn in code. Sun shadows follow the truck. The render scale drops step by step if a phone can't hold about 40 fps.
 
 ## Files
 
