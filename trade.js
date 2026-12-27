@@ -64,6 +64,8 @@ export const ITEMS = [
   { id: 'kayak',      name: 'Kayak',              kind: 'junk',    icon: '🛶', col: '#f28c28', base: 45,  blurb: 'One paddle included. The other one floated away.' },
   { id: 'chickenwire', name: 'Chicken wire',     kind: 'junk',    icon: '🪤', col: '#b0b0b0', base: 9,   blurb: 'Half a roll, a little bent.' },
   { id: 'gencord',    name: 'Extension cords',    kind: 'junk',    icon: '🔌', col: '#f5a623', base: 7,   blurb: 'A whole tangle of them. Some work.' },
+  { id: 'motoparts',  name: 'Motorcycle parts',   kind: 'junk',    icon: '🏍️', col: '#e04a2a', base: 22,  blurb: 'A box of bike parts from 4Waze\'s yard. Nobody rides anymore.' },
+  { id: 'cannabis',   name: 'Cannabis',           kind: 'product', icon: '🌿', col: '#3f9d3a', base: 60,  blurb: 'Big Island grown by Dirty Blakk. Sold by the ounce.' },
   { id: 'droneparts', name: 'Drone parts',        kind: 'junk',    icon: '🛸', col: '#7aa7ff', base: 30,  blurb: 'Nobody asks where they came from.' }
 ];
 // Raw goods go by the pound, made goods and junk by the piece.
@@ -82,24 +84,24 @@ export const OPS = {
   ipo:        { op: 'Fruity Puppy kitchen',                sells: ['fpjar'], buys: ['papaya', 'lilikoi', 'aloe', 'spearmint', 'hibiscus', 'icbean', 'starfruit', 'shea', 'cocoa', 'mangobutter', 'coconutoil'] },
   erv:        { op: 'Thorny Toad works',                   sells: ['facejuice'], buys: ['pricklypear', 'tangerine', 'spearmint', 'aloe'], need: ['pricklypear', 'tangerine', 'spearmint', 'aloe'] },
   monkey:     { op: 'Monkey Jockey, his track is Road 17', sells: ['banana'], buys: ['mtnapple', 'starfruit'], link: { label: 'PLAY MONKEY JOCKEY', url: 'https://monkeyjockey.space' } },
-  pilot:      { op: 'Drone delivery and trunk spying',     sells: ['droneparts'], buys: ['fpjar', 'tangerine', 'facejuice'] },
+  pilot:      { op: 'Drone delivery and trunk spying',     sells: ['droneparts'], buys: ['fpjar', 'tangerine', 'facejuice'], link: { label: 'PLAY FLY HAWAII', url: 'https://flyhawaii.space' } },
   mantis:     { op: 'Spaceship yard',                      sells: ['droneparts', 'tin'], buys: ['fpjar', 'ulu', 'generator'] },
   fonk:       { op: 'Lava Guava Bomb Balm',                sells: ['bombbalm'], buys: ['coconutoil', 'shea', 'lilikoi'] },
   dia:        { op: 'Fortunes and good deals',             sells: ['hibiscus', 'spearmint', 'aloe', 'avocado'], buys: ['eggs', 'facejuice', 'moontea'], fortune: true, discount: 0.8 },
   vidu:       { op: 'Paint shop',                          sells: ['pricklypear', 'tangerine'], buys: ['generator', 'tin'], paint: true },
   jeff:       { op: 'Tinctures',                           sells: ['tincture'], buys: FRUIT, need: FRUIT },
-  dave:       { op: 'Fishing',                             sells: ['fish'], buys: ['pump', 'tin', 'eggs'] },
-  skippy:     { op: 'Fishing',                             sells: ['fish'], buys: ['banana', 'mtnapple', 'tires'] },
-  dinny:      { op: 'General store, buys anything',        sells: ['moontea', 'pump', 'tin', 'chainsaw', 'speakers', 'eggs'], buys: ['fish', 'generator', 'droneparts', 'tires'], buysAll: true },
+  dave:       { op: 'Fishing',                             sells: ['fish'], buys: ['pump', 'tin', 'eggs'], link: { label: 'PLAY FISH HAWAII', url: 'https://fishhawaii.space' } },
+  skippy:     { op: 'Fishing',                             sells: ['fish'], buys: ['banana', 'mtnapple', 'tires'], link: { label: 'PLAY FISH HAWAII', url: 'https://fishhawaii.space' } },
+  dinny:      { op: 'General store and power gear, buys anything', sells: ['moontea', 'generator', 'solar', 'battery', 'gencord', 'pump', 'tin', 'chainsaw', 'speakers', 'eggs'], buys: ['fish', 'droneparts', 'tires'], buysAll: true, link: { label: 'DINNY\'S STORE IN FISH HAWAII', url: 'https://fishhawaii.space' } },
   rich:       { op: 'Botanicals and oils',                 sells: ['aloe', 'hibiscus', 'coconutoil', 'shea'], buys: ['lilikoi', 'spearmint', 'starfruit'] },
   nonna:      { op: 'Spaghetti kitchen',                   sells: ['spaghetti'], buys: ['tangerine', 'papaya', 'avocado', 'ulu', 'eggs'] },
   tank:       { op: 'Armored transport, rents goons',      sells: [], buys: ['fish', 'ulu', 'spaghetti', 'protein'] },
   shockbot:   { op: 'Tires on the corner of Road 16, music studio', sells: ['tires', 'generator'], buys: ['speakers', 'droneparts', 'tin', 'tires'], garage: true },
   buffbro:    { op: 'Gym, fruit protein, tires on Road 5',  sells: ['protein', 'tires'], buys: ['banana', 'papaya', 'eggs', 'avocado'], garage: true },
   gavin:      { op: 'Sells fruit',                         sells: ['avocado', 'banana'], buys: [] },
-  jay:        { op: 'Sells fruit',                         sells: ['banana', 'ulu'], buys: [] },
-  '4waze':    { op: 'Sells fruit',                         sells: ['rambutan', 'mtnapple'], buys: [] },
-  dirtyblakk: { op: 'Sells fruit',                         sells: ['ulu', 'papaya'], buys: [] },
+  jay:        { op: 'Fixes cars',                          sells: ['banana', 'ulu', 'tires'], buys: ['tires', 'atvparts'], garage: true },
+  '4waze':    { op: 'Fixes motorcycles, yard full of bike parts', sells: ['motoparts', 'rambutan', 'mtnapple'], buys: ['motoparts', 'battery'] },
+  dirtyblakk: { op: 'Sells cannabis',                      sells: ['cannabis', 'ulu', 'papaya'], buys: ['lilikoi'] },
   maxwell:    { op: 'Sells fruit',                         sells: ['lilikoi', 'avocado'], buys: [] }
 };
 

@@ -8,4 +8,6 @@ Drop a .glb at one of these paths and the game uses it on the next load. Any sca
 
 Crew ids: jessie, ryan, ipo, erv, vidu, dirtyblakk, jeff, dia, maxwell, shockbot, tank, buffbro, pilot, monkey, fonk, gavin, rich, mantis, 4waze, jay, nonna, dave, skippy, dinny.
 
+Goons and ghost jackers: `models/goons/goon1.glb` to `goon3.glb` and `models/ghosts/ghost1.glb` to `ghost3.glb`, in Muse's order. They show up once fights and ghost jackers are in.
+
 The six base vehicles (bosses.js VEHICLES) will load from `models/vehicles/<base>.glb` once rival cars drive the roads: pickup, jeep, van, flatbed, atv, armored. Each character's color is in bosses.js CARS.

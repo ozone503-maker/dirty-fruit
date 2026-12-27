@@ -53,6 +53,7 @@ Views: CHASE (default), HOOD, TOP. Bright daylight by default; the RAIN button t
 - bosses.js: Road 1 to 26 numbers, road bosses, vehicles
 - models.js and models/: drop-in .glb models
 - data/dialog.js: the dialog bank
+- scripts/copy-to-flyhawaii.sh: copies the game into flyhawaii so it plays at flyhawaii.space/dirty-fruit
 - grok/, muse/: briefs for Grok and Muse
 - docs/DESIGN.md: the game design in Jessie's words and the slice plan
 - world.js: roads, elevation, terrain, jungle placement, truck physics (no DOM, runs in Node for tests)

@@ -1197,9 +1197,9 @@ function drawOverlay(d) {
 }
 
 // ---- cameras: HOOD (Night Driver), CHASE, TOP ----
-const CAMS = ['hood', 'chase', 'top'], CAM_NAMES = { hood: 'VIEW: HOOD', chase: 'VIEW: CHASE', top: 'VIEW: TOP' };
+const CAMS = ['hood', 'chase', 'left', 'right', 'rear', 'top'], CAM_NAMES = { hood: 'VIEW: HOOD', chase: 'VIEW: CHASE', left: 'VIEW: LEFT', right: 'VIEW: RIGHT', rear: 'VIEW: REAR', top: 'VIEW: TOP' };
 let camInit = true; const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
-function cycleCam() { S.cam = CAMS[(CAMS.indexOf(S.cam) + 1) % 3]; $('view').textContent = CAM_NAMES[S.cam]; camInit = true; }
+function cycleCam() { S.cam = CAMS[(CAMS.indexOf(S.cam) + 1) % CAMS.length]; $('view').textContent = CAM_NAMES[S.cam]; camInit = true; }
 $('view').onclick = e => { e.stopPropagation(); cycleCam(); };
 addEventListener('wheel', e => { if (S.cam === 'top') S.topH = clamp(S.topH * (e.deltaY > 0 ? 1.12 : 0.89), 35, 420); }, { passive: true });
 function updateCamera(dt) {
@@ -1219,6 +1219,19 @@ function updateCamera(dt) {
     const back = tall ? 13.5 : 11, up = tall ? 5.6 : 4.4;
     const target = new THREE.Vector3(T.x - fx * back, 0, T.z - fz * back); target.y = Math.max(T.y + up, W.groundY(target.x, target.z) + 2.2);
     const look = new THREE.Vector3(T.x + fx * 14, T.y + 1.2, T.z + fz * 14), k = camInit ? 1 : 1 - Math.exp(-dt * 5);
+    camPos.lerp(target, k); camLook.lerp(look, camInit ? 1 : 1 - Math.exp(-dt * 8));
+    camera.position.copy(camPos); camera.position.y += (Math.random() - .5) * shake; camera.up.set(0, 1, 0); camera.lookAt(camLook);
+  } else if (S.cam === 'left' || S.cam === 'right' || S.cam === 'rear') {
+    // the rear view sits ahead of the truck looking back down the road at whoever is chasing you
+    const tall = camera.aspect < 1, sd = S.cam === 'left' ? -1 : 1, rx = -fz * sd, rz = fx * sd;
+    camera.fov = tall ? 70 : 58;
+    const target = S.cam === 'rear'
+      ? new THREE.Vector3(T.x + fx * 9, 0, T.z + fz * 9)
+      : new THREE.Vector3(T.x - rx * 1.2 - fx * 0.5, 0, T.z - rz * 1.2 - fz * 0.5);
+    target.y = Math.max(T.y + (S.cam === 'rear' ? 4.6 : 5.2), W.groundY(target.x, target.z) + 2.2);
+    // side views stand on the far side of the truck and look across it at that side of the road, driveways and gates
+    const look = S.cam === 'rear' ? new THREE.Vector3(T.x - fx * 22, T.y + 0.8, T.z - fz * 22) : new THREE.Vector3(T.x + rx * 16 + fx * 7, T.y + 1.2, T.z + rz * 16 + fz * 7);
+    const k = camInit ? 1 : 1 - Math.exp(-dt * 5);
     camPos.lerp(target, k); camLook.lerp(look, camInit ? 1 : 1 - Math.exp(-dt * 8));
     camera.position.copy(camPos); camera.position.y += (Math.random() - .5) * shake; camera.up.set(0, 1, 0); camera.lookAt(camLook);
   } else {
@@ -1376,8 +1389,8 @@ function damage(dt) {
   const wear = Math.max(0, T.impact - 2.2) * 2.2 + Math.max(0, T.jolt - 40) * 0.04 + road * sp * dt;
   if (wear > 0) for (let k = 0; k < 4; k++) {
     const before = S.tyres[k]; S.tyres[k] = Math.max(0, S.tyres[k] - wear * S.tireRate[k]);
-    if (before > 25 && S.tyres[k] <= 25) ipo(`Ho, ${TIRE_NAMES[k]} tire down to one heart. Get one from ShockBot on Road 16 or Buff Bro on Road 5.`);
-    if (before > 0 && S.tyres[k] <= 0) ipo(`Flat ${TIRE_NAMES[k]}! Limp um to ShockBot on Road 16 or Buff Bro on Road 5.`);
+    if (before > 25 && S.tyres[k] <= 25) ipo(`Ho, ${TIRE_NAMES[k]} tire down to one heart. Get one from ShockBot on Road 16, Buff Bro on Road 5 or Jay on Road 22.`);
+    if (before > 0 && S.tyres[k] <= 0) ipo(`Flat ${TIRE_NAMES[k]}! Limp um to ShockBot on 16, Buff Bro on 5 or Jay on 22.`);
   }
   // Car damage: hard hits knock hearts off the truck. 5 hearts.
   if (T.hit > 3) { const before = S.car; S.car = Math.max(0, S.car - (T.hit - 3) * 3.5); if (before > 20 && S.car <= 20) ipo('Da truck stay hurting bad. One heart left, get um fixed.'); }
