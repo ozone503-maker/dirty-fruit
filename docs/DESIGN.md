@@ -84,6 +84,69 @@ Jessie, Ryan, Vidu, Dirty Blakk, Jeff, ShockBot, Tank, Dia, Buff Bro, Erv, Ipo, 
 - **One boss per road:** a crew character stands in the middle of each road they run.
 - **Standing:** good terms make their road friendly: no impediments, cruise fast. Bad terms make it unfriendly: you may get stopped and either taxed, or beaten and robbed, depending on how many goons you have against how many they have.
 - **Goons:** you pay goons to ride with you for protection. How many fit depends on the car or truck of the character you pick (bosses.js CARS seats).
-- **The map:** OpenStreetMap shows about 50 named streets inside the Eden Roc map, many of them short cross streets. The 26 boss roads are the long through roads plus each crew member's home street; the rest are open ground. The mapping lives in bosses.js ROAD_BOSS so any road can be reassigned. The bigger players run two roads each; Erv, Ipo, Monkey Jockey and Fonk run one.
+- **The map:** the 26 roads are Eden Roc's numbered side roads (see the roster section below and bosses.js).
 
 Slice plan addition: **Road bosses** comes after the rivals slice: boss on the road, standing per boss, friendly cruise vs stop and tax or rob, goons you hire and seat by car.
+
+## The whole roster on the numbered roads (Dec 27, 2026)
+
+> lets fill the road with other homies. gavin rich mantis 4waze who am I missing?
+
+> Jason and Jay are the same people. yeah put Dave and Skippy in there. Put the entire roster in there please. See how close we get.
+
+> Vidu in on 3 and me Erv Ryan and Ipo are all on 17.
+
+> Ryan acrually lives across the street at Rooster Island. They grow the ice cream beans.  Irv maks thorny toad and always needs ingredients.
+
+> Ipo makes Fruity Puppy next door to Flashtown where Jessie lives.
+> money Jockey lives on the end of 16 and fixes cars and trades for new tires.
+
+> theres a lot of pot holes in eden roc.
+
+> Mantis lives at 26 and the mantis space ships are in his yard and the forest behind him.
+
+- **24 players:** Jessie, Ryan, Ipo, Erv, Vidu, Dirty Blakk, Jeff, Dia, Maxwell Edison, ShockBot, Tank, Buff Bro, Mystery Drone Pilot, Monkey Jockey, Fonk, Gavin, Rich, Mantis, 4Waze, Jay, Spaghetti Nonna, Dave, Skippy, Dinny.
+- **Road numbers:** Eden Roc's side roads are Road 1 to Road 26 (bosses.js ROAD_NUMBERS). Road 2 Nene, 8 Ahi and 11 Painui match real listings and the association; Road 17 Punahele matches FlashTown; the rest follow the order. Road 1 as Maile Street is inferred.
+- **Road 17 (Punahele):** FlashTown (Jessie), Ipo's Fruity Puppy kitchen next door, Rooster Island across the street (Ryan, grows ice cream beans), Erv's Thorny Toad works (always needs Thorny Toad ingredients, pays extra for them).
+- **Road 3 (Akala):** Vidu. **Road 16 (Alapua):** Monkey Jockey's garage at the end: patches tires and trades for new ones. **Road 26 (Punawai):** Mantis, with Mantis spaceships in his yard and the forest behind (shapes stand in until there's ship art).
+- **Potholes:** a lot more on every road, paved ones included. Hard hits wear your tires; under 40% the truck slows and Ipo sends you to Monkey Jockey.
+- **Bosses:** one per road (bosses.js ROAD_BOSS), Jessie and Dirty Blakk run a second road each.
+
+## Properties, vehicles and the group (Dec 27, 2026)
+
+> so the roster all needs a purpose for their property thats relevant and then a particular vehicle. we can use the same vehicles for a lot of characters and just change the colors.
+
+> because this all needs to link with the rest of our cannon so you've done a great job.
+> Fonk sells Lava Guava Bomb Balm, Dia tells fortunes and give you good deals, and tells you who is secretly against you bcz you dont know if the road turns red until you get close to the house unless Dia gives you some tips. some of the other people we can fill in as we identify needs.
+> but like mystery drone pilots property will link to his game. same with Monkey Jockey. Vidu is where you can get your car painted. Jeff makes tinctures and always needs fruit.
+
+> yes keeping the cannon in mind. some of the other characters can just sell fruit if we cant get them jobs
+
+> and the deals pop up randomly in the eden roc fb group like "I have a generator for sale first come first serve" and you habe to get there before other characters who you can see on your map. This might involve fighting.
+
+> and then whatever you buy you keep and you can always sell to Dinny. so like here's an example. one person says in the fb group "i need to buy lilikoi i pay 5lb" well on the map 3 places pop up with different prices of lilikoi.
+
+> and the random stuff for sale will make it cool.
+
+**Properties (trade.js OPS):**
+- Jessie: FlashTown fruit farm and safe house (stash). Ryan: Rooster Island across Road 17, ice cream beans. Ipo: Fruity Puppy kitchen next door, buys the cream's ingredients, sells jars. Erv: Thorny Toad works, always needs Thorny Toad ingredients and pays extra.
+- Monkey Jockey: lives on Road 18 (his track is Road 17) and his property links out to the Monkey Jockey game. Mystery Drone Pilot: drone delivery and trunk spying; his property links out to his game (address still to come). Mantis: spaceship yard on Road 26.
+- Fonk: Lava Guava Bomb Balm. Dia: fortunes and good deals (her prices run cheaper); her cards give real market tips today, and once road standing is in she tells you which houses are secretly against you, since a road only shows red when you get close. Vidu: paint shop for your truck. Jeff: tinctures on Road 19, always needs fruit.
+- Dave and Skippy: fishing. Dinny: general store, buys anything as the fallback, at a low price, and fronts Moon Tea. Rich: botanicals and oils. Spaghetti Nonna: kitchen, buys fruit, sells plates. Tank: armored transport, rents goons. ShockBot: tires on the corner of Road 16, plus his music studio, buys junk speakers. Buff Bro: gym, fruit protein, and tires on Road 5.
+- Gavin, Jay, 4Waze, Dirty Blakk and Maxwell sell fruit until they get jobs.
+
+**Vehicles (bosses.js VEHICLES, CARS):** six bases, recolored per person: beater pickup, open Jeep, box van, flatbed, ATV or scooter, armored truck. Dave and Skippy pull trailers.
+
+**The Eden Roc group:** posts pop up at random.
+- For sale, first come first serve: random Puna junk from neighbors (generators, catchment tanks, chickens, roosters, coolers of fish, surfboards, ATV parts, lava rock, ohia logs, a boat with no motor and more) or a crew special. One or two crew race you for it on the real roads; you see them on your map. First there gets it. If you're both there, you have a few seconds to buy before they grab it, and once fighting is in, arriving together means a fight.
+- Wanted, like "I need lilikoi, I pay 5 a lb": three places that sell it light up on your map with their prices, so you buy low and deliver for the margin.
+- Raw goods go by the pound, made goods and junk by the piece. Whatever you buy stays in your trunk until you sell it.
+
+## Tires and damage (Dec 27, 2026)
+
+> and theres a tire meter if you drive on potholes or shitty roads so you have to get tires. Let's have Shockbot selling tires on the corner of 16 instead of monkey jockey. Put money Jockey on 18 even though his track is 17. Put Jeff on 19. buff bot bro can sell tires on 5 too. each car will have a damage rating. 💔  when you get down to one you need a replacement but all the tires will go bad at different rates.
+
+- **Tire meter:** four tires, four hearts each, each wearing at its own rate. Potholes, gravel and driving off the road chew them up; paved roads are easier. At one heart a tire needs replacing and the truck slows; a flat slows it hard.
+- **Car damage:** five hearts, knocked off by hard hits. Body work at the tire shops.
+- **Tire shops:** ShockBot on the corner of Road 16 and Buff Bro on Road 5. Swap any one tire for a new one, or put on a tire you bought and carried.
+- **Moves:** Monkey Jockey to Road 18, Jeff to Road 19, ShockBot to the corner of Road 16, Buff Bro to Road 5. Road bosses follow where people live (bosses.js).

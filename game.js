@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import * as W from './world.js';
 import { initTrade } from './tradeui.js';
+import { dropIn } from './models.js';
 
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -533,7 +534,7 @@ const texHole = (() => {
   g.fillStyle = 'rgba(70,80,84,0.16)'; g.beginPath(); g.ellipse(58, 56, 14, 7, -0.4, 0, 6.283); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
-const HOLES = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), STD({ map: texHole, transparent: true, depthWrite: false, roughness: 0.55, envMapIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 3000);
+const HOLES = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), STD({ map: texHole, transparent: true, depthWrite: false, roughness: 0.55, envMapIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 6000);
 HOLES.count = 0; HOLES.frustumCulled = false; HOLES.receiveShadow = true; HOLES.renderOrder = 2; scene.add(HOLES);
 const _c = new THREE.Color();
 function applySprites(w) {
@@ -562,7 +563,7 @@ function applySprites(w) {
     ms.forEach((im, j) => { im.count = cnt[j]; im.instanceMatrix.needsUpdate = true; });
   }
   const h = w.holes || []; let nh = 0;
-  for (let i = 0; i < h.length && nh < 3000; i += 5) { _q.setFromAxisAngle(Y, i * 0.37); _p.set(h[i], h[i + 1], h[i + 2]); const r = h[i + 3] * 0.95; _s.set(r, 1, r * (0.8 + 0.3 * ((i * 0.618) % 1))); HOLES.setMatrixAt(nh++, _m.compose(_p, _q, _s)); }
+  for (let i = 0; i < h.length && nh < 6000; i += 5) { _q.setFromAxisAngle(Y, i * 0.37); _p.set(h[i], h[i + 1], h[i + 2]); const r = h[i + 3] * 0.95; _s.set(r, 1, r * (0.8 + 0.3 * ((i * 0.618) % 1))); HOLES.setMatrixAt(nh++, _m.compose(_p, _q, _s)); }
   HOLES.count = nh; HOLES.instanceMatrix.needsUpdate = true;
 }
 const PTRUCK_COLS = ['#8a1f1a', '#d8d4c8', '#2c4a6a', '#3b5a3a', '#b88a3a', '#5a5a5c', '#6f2f2a'].map(c => new THREE.Color(c));
@@ -682,6 +683,21 @@ const beacon = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.TorusGeometry(9, 0.35, 8, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.85 }));
   ring.position.y = 0.4; beacon.add(col, ring); beacon.userData.ring = ring; scene.add(beacon);
 }
+// Mantis spaceships: green bug saucers on landing legs. Stand-in shape until there's real Mantis ship art.
+const SHIP_MATS = { hull: STD({ color: 0x6f8f3a, metalness: 0.6, roughness: 0.35 }), dark: STD({ color: 0x2c3a1e, metalness: 0.5, roughness: 0.5 }),
+  glow: new THREE.MeshBasicMaterial({ color: 0xb8ff5a }), dome: STD({ color: 0x9fe0ff, transparent: true, opacity: 0.55, metalness: 0.2, roughness: 0.1 }) };
+function mantisShip() {
+  const g = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.SphereGeometry(3.2, 28, 12), SHIP_MATS.hull); disc.scale.set(1, 0.24, 1); disc.position.y = 2.1;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(3.15, 0.18, 8, 36).rotateX(Math.PI / 2), SHIP_MATS.dark); rim.position.y = 2.1;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1.3, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), SHIP_MATS.dome); dome.position.y = 2.5;
+  g.add(disc, rim, dome);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; const l = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), SHIP_MATS.glow); l.position.set(Math.cos(a) * 2.9, 2.05, Math.sin(a) * 2.9); g.add(l); }
+  for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2 + 0.5; const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.3, 6), SHIP_MATS.dark); leg.position.set(Math.cos(a) * 1.9, 1.05, Math.sin(a) * 1.9); leg.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(leg); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  dropIn('models/props/mantis-ship.glb', 6.5, o => { g.clear(); g.add(o); }, true);
+  return g;
+}
 function signBoard(lines, opts, w, h) {
   const g = new THREE.Group(), tex = textTex(lines, opts), mat = STD({ map: tex });
   const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), [M.wood, M.wood, M.wood, M.wood, mat, mat]);
@@ -708,7 +724,10 @@ const CREWK = Object.fromEntries(W.CREW.map(c => [c.id, c]));
 const crewImg = {}; W.CREW.forEach(c => { const im = new Image(); im.src = 'art/crew/' + c.id + '.webp'; crewImg[c.id] = im; });
 function crewFigure(id) { // the fighter art standing in the yard, always facing you
   const mat = new THREE.SpriteMaterial({ map: TL.load('art/crew/' + id + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; const im = t.image; if (im && im.height) spr.scale.set(1.9 * im.width / im.height, 1.9, 1); }), transparent: true, alphaTest: 0.08 });
-  const spr = new THREE.Sprite(mat); spr.center.set(0.5, 0); spr.scale.set(1.1, 1.9, 1); return spr;
+  const spr = new THREE.Sprite(mat); spr.center.set(0.5, 0); spr.scale.set(1.1, 1.9, 1);
+  const g = new THREE.Group(); g.add(spr);
+  dropIn('models/crew/' + id + '.glb', 1.85, o => { g.remove(spr); g.add(o); });
+  return g;
 }
 function buildLandmarks() {
   for (const l of W.LANDMARKS) {
@@ -749,6 +768,9 @@ function buildLandmarks() {
       const fig = crewFigure(c.id); fig.position.set(1.6, 0, 6.2);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: col })); lamp.position.set(0.9, 3, 1.4);
       g.add(house, roof, door, lanai, tank, sign, fig, lamp);
+      if (l.crew === 'mantis') for (const [x, z, sc, ry] of [[9, 2.5, 1, 0.3], [-9.5, 0.5, 0.8, 1.1], [4, -16, 1.3, 2], [-8, -24, 1.1, 0.7], [11, -31, 1.4, 1.6], [-2, -38, 1.2, 2.6]]) {
+        const ship = mantisShip(); ship.position.set(x, 0, z); ship.scale.setScalar(sc); ship.rotation.y = ry; g.add(ship);
+      }
     } else {
       const roof = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.1, 1.8).translate(0, 2.2, 0), STD({ color: 0x6e5a40 }));
       const table = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 1).translate(0, 0.9, 0), M.wood);
@@ -867,6 +889,8 @@ for (const [x, z] of [[0.86, 1.55], [-0.86, 1.55], [0.86, -1.55], [-0.86, -1.55]
 }
 const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: canvasTex(64, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.save(); g.scale(1, 2); g.fillRect(0, 0, w, h / 2); g.restore(); }, false), transparent: true, depthWrite: false }));
 scene.add(blob); scene.add(truck);
+// Drop models/cars/jessie.glb in to replace the jungle truck (about 5.3 m long, nose toward +z).
+dropIn('models/cars/jessie.glb', 5.3, o => { body.visible = false; wheels.forEach(w => w.pivot.visible = false); truck.add(o); }, true);
 truck.traverse(o => { if (o.isMesh && o.material !== glass) { o.castShadow = true; o.receiveShadow = true; } });
 // cargo in the bed
 const cargoGroup = new THREE.Group(); body.add(cargoGroup);
@@ -902,10 +926,10 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const GEAR_TOP = W.GEAR_TOP, MPH_PER_UNIT = 52;
 const TRIM = ['#d4232a', '#fbbf24', '#4ade80']; // lehua red, gold, fern green
 
-const S = { mode: 'title', time: 0, smooth: 0, kdu: 0, walletPulse: 0, shake: 0, flash: 0, cond: 100, cam: 'chase', topH: 150, rain: false, sound: true, cargo: null, deliveries: 0, jobStep: 0, stash: 0, trunk: {}, spotStock: null };
+const S = { mode: 'title', time: 0, smooth: 0, kdu: 0, walletPulse: 0, shake: 0, flash: 0, cond: 100, cam: 'chase', topH: 150, rain: false, sound: true, cargo: null, deliveries: 0, jobStep: 0, stash: 0, trunk: {}, spotStock: null, tyres: [100, 100, 100, 100], tireRate: [1, 1, 1, 1], car: 100 };
 const P = { steer: 0, targetSteer: 0, wheel: 0, gear: 1, rpm: .18, gas: 0, gasTarget: 0, brake: 0, brakeTarget: 0, rev: 0, revTarget: 0 };
-try { const sv = JSON.parse(localStorage.getItem('dirty-fruit') || '{}'); S.kdu = sv.kdu ?? 150; S.deliveries = sv.deliveries || 0; S.stash = sv.stash || 0; S.trunk = sv.trunk || {}; S.spotStock = sv.spotStock || null; } catch (e) { S.kdu = 150; }
-function save() { try { localStorage.setItem('dirty-fruit', JSON.stringify({ kdu: S.kdu, deliveries: S.deliveries, stash: S.stash, trunk: S.trunk, spotStock: S.spotStock })); } catch (e) { } }
+try { const sv = JSON.parse(localStorage.getItem('dirty-fruit') || '{}'); S.kdu = sv.kdu ?? 150; S.deliveries = sv.deliveries || 0; S.stash = sv.stash || 0; S.trunk = sv.trunk || {}; S.spotStock = sv.spotStock || null; S.tyres = sv.tyres || [100, 100, 100, 100]; S.tireRate = sv.tireRate || [0, 1, 2, 3].map(() => 0.65 + Math.random() * 0.8); S.car = sv.car ?? 100; S.paint = sv.paint || null; } catch (e) { S.kdu = 150; }
+function save() { try { localStorage.setItem('dirty-fruit', JSON.stringify({ kdu: S.kdu, deliveries: S.deliveries, paint: S.paint, stash: S.stash, trunk: S.trunk, spotStock: S.spotStock, tyres: S.tyres.map(Math.round), tireRate: S.tireRate, car: Math.round(S.car) })); } catch (e) { } }
 let floaters = [], cleanT = 0, shiftPromptT = 0, shiftCooldown = 0, arrivalBanner = { text: '', sub: '', color: '#4ade80', t: 0 };
 const GFX = { drops: Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(2, 6), v: rnd(.02, .08) })) };
 
@@ -951,8 +975,16 @@ function ipo(text) { $('ipoText').textContent = 'Ipo: ' + text; }
 // ---- HUD ----
 function updateHud() {
   $('smooth').textContent = 'SMOOTH ' + S.smooth;
-  $('cargo').textContent = !S.cargo ? 'BED EMPTY' : S.cargo.kind === 'jars' ? 'JARS ' + S.cargo.n : (S.cargo.fruit.toUpperCase() + ' ' + Math.round(S.cond) + '%');
+  updateTirePill();
+  $('cargo').textContent = (!S.cargo ? 'BED EMPTY' : S.cargo.kind === 'jars' ? 'JARS ' + S.cargo.n : (S.cargo.fruit.toUpperCase() + ' ' + Math.round(S.cond) + '%'));
   $('wallet').textContent = 'ON YOU ' + Math.round(S.kdu) + ' KDU · STASH ' + Math.round(S.stash);
+}
+const TIRE_NAMES = ['front left', 'front right', 'back left', 'back right'];
+const hearts = (h, n, per) => { let o = ''; for (let k = 0; k < n; k++) o += h > k * per ? '❤️' : '🤍'; return o; };
+function updateTirePill() {
+  const el = $('tirePill'); if (!el) return;
+  const t = S.tyres.map(h => { const n = Math.ceil(h / 25); return n <= 1 ? (n ? '1💔' : '0💔') : String(n); });
+  el.textContent = 'TIRES ' + t.join(' ') + ' · CAR ' + hearts(S.car, 5, 20);
 }
 function pushFloater(x, y, text, color, t = 1.25) { floaters.push({ x, y, text, color, t }); }
 function addScore(n, x, y, label) { S.smooth += n; if (label) pushFloater(x ?? VW / 2, y ?? VH * .4, label, '#a5f3fc'); updateHud(); }
@@ -1247,6 +1279,17 @@ function drawMini() {
     if (Math.hypot(x, y) > R - 8) continue;
     mg.beginPath(); mg.arc(R + x, R + y, 4, 0, 7); mg.fillStyle = '#fbbf24'; mg.fill(); mg.lineWidth = 1.5; mg.strokeStyle = '#10170f'; mg.stroke();
   }
+  const mm = (x0, z0) => { const dx = (x0 - T.x) * MS * z, dy = (z0 - T.z) * MS * z; return [dx * c - dy * s, dx * s + dy * c]; };
+  for (const q of TRADE.sources()) {
+    let [x, y] = mm(q.s.x, q.s.z); const d = Math.hypot(x, y); if (d > R - 12) { x *= (R - 12) / d; y *= (R - 12) / d; }
+    mg.save(); mg.translate(R + x, R + y); mg.rotate(Math.PI / 4); mg.fillStyle = '#22c55e'; mg.fillRect(-6, -6, 12, 12); mg.lineWidth = 2; mg.strokeStyle = '#fff'; mg.strokeRect(-6, -6, 12, 12); mg.restore();
+    mg.font = '900 15px system-ui'; mg.textAlign = 'center'; mg.lineWidth = 4; mg.strokeStyle = '#000'; mg.strokeText(q.price, R + x, R + y - 11); mg.fillStyle = '#bbf7d0'; mg.fillText(q.price, R + x, R + y - 11);
+  }
+  for (const r of TRADE.racers()) {
+    let [x, y] = mm(r.x, r.z); const d = Math.hypot(x, y); if (d > R - 10) { x *= (R - 10) / d; y *= (R - 10) / d; }
+    const cc = CREWK[r.who]; mg.beginPath(); mg.arc(R + x, R + y, 8, 0, 7); mg.fillStyle = cc.color; mg.fill(); mg.lineWidth = 2.5; mg.strokeStyle = '#ef4444'; mg.stroke();
+    mg.fillStyle = '#10170f'; mg.font = '900 10px system-ui'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText(cc.name[0], R + x, R + y + 0.5);
+  }
   for (const l of W.LANDMARKS) {
     const active = job && job.at === l.id, dx = (l.x - T.x) * MS * z, dy = (l.z - T.z) * MS * z; let x = dx * c - dy * s, y = dx * s + dy * c; const d = Math.hypot(x, y);
     if (d > R - 10) { if (!active) continue; x *= (R - 10) / d; y *= (R - 10) / d; }
@@ -1265,10 +1308,12 @@ function drawBig() {
   bg.fillStyle = '#0b120a'; bg.fillRect(0, 0, W2, H2); bg.drawImage(mapCv, ox, oy, mapCv.width * sc, mapCv.height * sc);
   const Pm = (x, z) => [ox + (x - B.x0) * MS * sc, oy + (z - B.z0) * MS * sc];
   bg.font = `800 ${13 * DPR}px system-ui`; bg.textBaseline = 'middle';
+  for (const q of TRADE.sources()) { const [x, y] = Pm(q.s.x, q.s.z); bg.fillStyle = '#22c55e'; bg.fillRect(x - 7 * DPR, y - 7 * DPR, 14 * DPR, 14 * DPR); bg.fillStyle = '#bbf7d0'; bg.fillText(q.price + ' KDU', x + 10 * DPR, y); }
+  for (const r of TRADE.racers()) { const [x, y] = Pm(r.x, r.z); bg.beginPath(); bg.arc(x, y, 8 * DPR, 0, 7); bg.fillStyle = CREWK[r.who].color; bg.fill(); bg.lineWidth = 3 * DPR; bg.strokeStyle = '#ef4444'; bg.stroke(); }
   for (const sp of TRADE.SPOTS) { if (sp.kind !== 'neighbor') continue; const [x, y] = Pm(sp.x, sp.z); bg.beginPath(); bg.arc(x, y, 4.5 * DPR, 0, 7); bg.fillStyle = '#fbbf24'; bg.fill(); bg.lineWidth = 1.5 * DPR; bg.strokeStyle = '#10170f'; bg.stroke(); }
   for (const l of W.LANDMARKS) {
     const [x, y] = Pm(l.x, l.z), active = job && job.at === l.id; landmarkIcon(bg, l, x, y, active, 6 * DPR);
-    const lab = l.id === 'flashtown' ? "FlashTown, Jessie's safe house" : l.label; bg.textAlign = 'left';
+    const lab = l.id === 'flashtown' ? 'FlashTown' : l.kind === 'safe' ? CREWK[l.crew].name : l.label; bg.textAlign = 'left';
     bg.fillStyle = l.crew ? l.color : '#fff'; bg.strokeStyle = 'rgba(0,0,0,.7)'; bg.lineWidth = 3; bg.strokeText(lab, x + 10 * DPR, y); bg.fillText(lab, x + 10 * DPR, y);
   }
   const [px, py] = Pm(T.x, T.z), a = Math.atan2(Math.cos(T.h), Math.sin(T.h)) + Math.PI / 2, s = 9 * DPR;
@@ -1325,6 +1370,21 @@ function handleArrival(dt) {
   return d;
 }
 function damage(dt) {
+  // Four tires, each wearing at its own rate: potholes and bad roads chew them up. 4 hearts a tire.
+  const q = W.roadAt(T.x, T.z), sp = Math.abs(T.v);
+  const road = !q.seg ? 0.03 : (q.seg.type === 'P' || q.seg.type === 'T' || q.seg.paved) ? 0.0025 : 0.011;
+  const wear = Math.max(0, T.impact - 2.2) * 2.2 + Math.max(0, T.jolt - 40) * 0.04 + road * sp * dt;
+  if (wear > 0) for (let k = 0; k < 4; k++) {
+    const before = S.tyres[k]; S.tyres[k] = Math.max(0, S.tyres[k] - wear * S.tireRate[k]);
+    if (before > 25 && S.tyres[k] <= 25) ipo(`Ho, ${TIRE_NAMES[k]} tire down to one heart. Get one from ShockBot on Road 16 or Buff Bro on Road 5.`);
+    if (before > 0 && S.tyres[k] <= 0) ipo(`Flat ${TIRE_NAMES[k]}! Limp um to ShockBot on Road 16 or Buff Bro on Road 5.`);
+  }
+  // Car damage: hard hits knock hearts off the truck. 5 hearts.
+  if (T.hit > 3) { const before = S.car; S.car = Math.max(0, S.car - (T.hit - 3) * 3.5); if (before > 20 && S.car <= 20) ipo('Da truck stay hurting bad. One heart left, get um fixed.'); }
+  if (frame % 20 === 0) updateTirePill();
+  const worst = Math.min(...S.tyres);
+  if (worst <= 0 && T.v > 7) T.v *= Math.pow(0.5, dt);
+  else if (worst <= 25 && T.v > 10 + worst * 0.4) T.v *= Math.pow(0.65, dt);
   if (!S.cargo) { T.jolt = 0; T.rattle = 0; T.impact = 0; T.hit = 0; return; }
   const fragile = S.cargo.kind === 'jars' ? 1.5 : 1;
   let dmg = Math.max(0, T.rattle - 4) * 0.9 * dt + Math.max(0, T.jolt - 32) * 0.02 + Math.max(0, T.impact - 2.5) * 6 + Math.max(0, T.hit - 3) * 1.5;
@@ -1343,7 +1403,7 @@ function damage(dt) {
 
 // ---- main loop ----
 let T = new W.Truck(W.START.x, W.START.z, W.START.h);
-const TRADE = initTrade({ W, S, getT: () => T, ipo, save: () => { save(); updateHud(); }, beep, CREWK, crewImg });
+const TRADE = initTrade({ W, S, getT: () => T, ipo, save: () => { save(); updateHud(); }, beep, CREWK, crewImg, setPaint: c => paint.color.set(c) });
 const hot = window.claude?.hot;
 function snapshot() { return { kdu: S.kdu, deliveries: S.deliveries, jobStep: S.jobStep, x: T.x, z: T.z, h: T.h, cam: S.cam, cond: S.cond, cargo: S.cargo }; }
 let last = performance.now(), frame = 0, edgeT = -99;

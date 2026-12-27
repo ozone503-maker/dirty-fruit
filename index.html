@@ -17,7 +17,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .side{position:absolute;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 34px);z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .side button{border:1px solid rgba(255,255,255,.3);background:rgba(4,8,4,.78);color:#e8e2cf;border-radius:999px;padding:4px 9px;font-size:10px;font-weight:800;letter-spacing:.04em;backdrop-filter:blur(6px);min-height:26px}
 #mini{position:relative;inset:auto;width:96px;height:96px;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.6);cursor:pointer}
-#ipo{position:absolute;left:10px;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 64px);pointer-events:none;display:flex;justify-content:center;z-index:4;padding:0 110px}
+#tirePill{position:absolute;left:10px;top:calc(max(8px,env(safe-area-inset-top)) + 60px);z-index:4;background:linear-gradient(180deg,rgba(18,28,16,.86),rgba(4,8,4,.92));border:1px solid rgba(168,162,143,.4);color:#e8e2cf;border-radius:999px;padding:3px 9px;font-weight:900;font-size:10px;letter-spacing:.03em;pointer-events:none;white-space:nowrap}
+#ipo{position:absolute;left:10px;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 86px);pointer-events:none;display:flex;justify-content:center;z-index:4;padding:0 110px}
 #ipo span{background:linear-gradient(180deg,rgba(4,8,4,.82),rgba(18,28,16,.86));border-left:4px solid #d4232a;border-top:1px solid rgba(255,255,255,.12);border-radius:10px;padding:5px 10px;font-size:12px;font-weight:700;max-width:480px;text-align:center;backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(0,0,0,.45);line-height:1.25}
 #overlay{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px 20px max(28px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,16,10,.10) 0%,rgba(6,16,10,.06) 44%,rgba(6,16,10,.82) 74%,rgba(6,16,10,.96) 100%)}
 #overlay .city-tag{font-size:11px;font-weight:900;letter-spacing:.22em;color:#86efac;text-transform:uppercase;background:rgba(4,8,4,.74);border:1px solid rgba(74,222,128,.55);border-radius:999px;padding:4px 12px;margin-bottom:8px;box-shadow:0 0 18px rgba(74,222,128,.35);text-align:center}
@@ -37,6 +38,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 <canvas id="dash"></canvas>
 <div id="hud"><div class="pill" id="smooth">SMOOTH 0</div><div class="pill" id="mode">JAR RUN</div><div class="pill" id="cargo">BED EMPTY</div></div>
 <div id="wallet">FLASHTOWN WALLET 0 KDU</div>
+<div id="tirePill">TIRES 4 4 4 4</div>
 <div class="side">
   <button id="sound">SOUND ON</button>
   <button id="view">VIEW: HOOD</button>

@@ -31,35 +31,76 @@ export const ITEMS = [
   { id: 'tangerine',  name: 'Texas tangerine',    kind: 'tt',      icon: '🍊', col: '#ff8a1e', base: 14,  blurb: 'Thorny Toad ingredient. Goes in Desert Squirt.' },
   { id: 'fpjar',      name: 'Fruity Puppy jar',   kind: 'product', icon: '🫙', col: '#ff6fa8', base: 42,  blurb: 'Fresh cream. Keep it cold, keep it smooth.' },
   { id: 'facejuice',  name: 'Face Juice',         kind: 'product', icon: '🧴', col: '#8bd450', base: 34,  blurb: "Thorny Toad Face Juice. Erv's product." },
+  { id: 'bombbalm',   name: 'Lava Guava Bomb Balm', kind: 'product', icon: '🌋', col: '#e8493a', base: 30, blurb: "Fonk's balm. Lava guava, for the burn and the itch." },
+  { id: 'moontea',    name: 'Moon Tea',           kind: 'product', icon: '🌙', col: '#8b7fd6', base: 28,  blurb: 'Thorny Toad botanical face spray. Dinny fronts it.' },
+  { id: 'tincture',   name: 'Fruit tincture',     kind: 'product', icon: '🧪', col: '#b0306a', base: 26,  blurb: "Jeff's tinctures. Always needs more fruit." },
+  { id: 'spaghetti',  name: 'Spaghetti plate',    kind: 'product', icon: '🍝', col: '#d9822b', base: 16,  blurb: "Nonna's plate. Don't ask what's in the sauce." },
+  { id: 'protein',    name: 'Fruit protein shake',kind: 'product', icon: '🥤', col: '#7cc4ff', base: 14,  blurb: "Buff Bro's gym special. Papaya, banana, eggs." },
+  { id: 'speakers',   name: 'Junk speakers',      kind: 'junk',    icon: '🔊', col: '#4b4b55', base: 18,  blurb: 'Blown cones, still bump. ShockBot buys them.' },
   { id: 'fish',       name: 'Fresh fish',         kind: 'junk',    icon: '🐟', col: '#7fb2d6', base: 20,  blurb: 'Somebody caught too many. Sell before it turns.' },
   { id: 'eggs',       name: 'Yard eggs',          kind: 'junk',    icon: '🥚', col: '#e8dcc2', base: 6,   blurb: 'A flat of brown eggs, feathers included.' },
   { id: 'generator',  name: 'Generator',          kind: 'junk',    icon: '⚡', col: '#e04a2a', base: 60,  blurb: 'Runs, mostly. Ownership questionable.' },
   { id: 'chainsaw',   name: 'Chainsaw',           kind: 'junk',    icon: '🪚', col: '#f28c28', base: 45,  blurb: 'For the albizia. Chain needs sharpening.' },
   { id: 'pump',       name: 'Catchment pump',     kind: 'junk',    icon: '💧', col: '#3fa9f5', base: 38,  blurb: 'Everybody needs one when theirs dies.' },
   { id: 'tin',        name: 'Roofing tin',        kind: 'junk',    icon: '🛖', col: '#a8acaa', base: 12,  blurb: 'A stack of corrugated, a little rusty.' },
-  { id: 'tires',      name: 'ATV tires',          kind: 'junk',    icon: '🛞', col: '#3a3a3a', base: 22,  blurb: 'Set of four. Some tread left.' },
+  { id: 'tires',      name: 'ATV tires',          kind: 'junk',    icon: '🛞', col: '#3a3a3a', base: 22,  blurb: 'One good tire. Swaps onto your worst one.' },
+  { id: 'catchtank',  name: 'Catchment tank',     kind: 'junk',    icon: '🛢️', col: '#4f6d4c', base: 70,  blurb: 'Five thousand gallon, one small leak. Bring a strap.' },
+  { id: 'chickens',   name: 'Chickens',           kind: 'junk',    icon: '🐔', col: '#c9733a', base: 12,  blurb: 'Three hens in a dog crate. They bite.' },
+  { id: 'rooster',    name: 'Rooster',            kind: 'junk',    icon: '🐓', col: '#b8322a', base: 9,   blurb: 'Free to good home. Starts crowing at 3 a.m.' },
+  { id: 'cooler',     name: 'Cooler of fish',     kind: 'junk',    icon: '🧊', col: '#3b82c4', base: 34,  blurb: 'Full Igloo, iced last night. Do not open in the truck.' },
+  { id: 'surfboard',  name: 'Surfboard',          kind: 'junk',    icon: '🏄', col: '#f2c230', base: 40,  blurb: "Seven-two, one ding, wax still on. Somebody's uncle's." },
+  { id: 'atvparts',   name: 'ATV parts',          kind: 'junk',    icon: '🔧', col: '#7a7a80', base: 25,  blurb: 'A box of carb, chain and one good handlebar.' },
+  { id: 'lavarock',   name: 'Lava rock',          kind: 'junk',    icon: '🪨', col: '#3a3532', base: 6,   blurb: 'A pickup load of cinder for the driveway.' },
+  { id: 'ohialogs',   name: 'Ohia logs',          kind: 'junk',    icon: '🪵', col: '#8a5a3a', base: 18,  blurb: 'Cut and stacked, dry enough to burn.' },
+  { id: 'boatnomotor',name: 'Boat with no motor', kind: 'junk',    icon: '🚤', col: '#d8d4c8', base: 85,  blurb: 'Sixteen footer on a trailer. Motor sold separately, to someone else.' },
+  { id: 'outboard',   name: 'Outboard motor',     kind: 'junk',    icon: '⚙️', col: '#5a5a5c', base: 75,  blurb: 'Runs if you talk nice to it.' },
+  { id: 'tarp',       name: 'Blue tarps',         kind: 'junk',    icon: '🟦', col: '#2f6fd1', base: 8,   blurb: 'Puna roofing. A stack of six.' },
+  { id: 'solar',      name: 'Solar panel',        kind: 'junk',    icon: '☀️', col: '#22406a', base: 50,  blurb: 'Off a roof somewhere. Works on sunny days, so some days.' },
+  { id: 'battery',    name: 'Deep cycle battery', kind: 'junk',    icon: '🔋', col: '#3a3a3a', base: 35,  blurb: 'For the off-grid setup. Holds a charge, probably.' },
+  { id: 'fishnet',    name: 'Throw net',          kind: 'junk',    icon: '🕸️', col: '#9aa3a3', base: 22,  blurb: "Uncle's old net, a couple holes patched." },
+  { id: 'bike',       name: 'Mountain bike',      kind: 'junk',    icon: '🚲', col: '#e04a2a', base: 28,  blurb: 'Rusty chain, new seat. No questions.' },
+  { id: 'cinderblock',name: 'Cinder blocks',      kind: 'junk',    icon: '🧱', col: '#9a948a', base: 10,  blurb: 'A pallet. Everybody needs some for something.' },
+  { id: 'pig',        name: 'Piglet',             kind: 'junk',    icon: '🐖', col: '#f1a7a7', base: 30,  blurb: 'Caught one. Now what.' },
+  { id: 'kayak',      name: 'Kayak',              kind: 'junk',    icon: '🛶', col: '#f28c28', base: 45,  blurb: 'One paddle included. The other one floated away.' },
+  { id: 'chickenwire', name: 'Chicken wire',     kind: 'junk',    icon: '🪤', col: '#b0b0b0', base: 9,   blurb: 'Half a roll, a little bent.' },
+  { id: 'gencord',    name: 'Extension cords',    kind: 'junk',    icon: '🔌', col: '#f5a623', base: 7,   blurb: 'A whole tangle of them. Some work.' },
   { id: 'droneparts', name: 'Drone parts',        kind: 'junk',    icon: '🛸', col: '#7aa7ff', base: 30,  blurb: 'Nobody asks where they came from.' }
 ];
+// Raw goods go by the pound, made goods and junk by the piece.
+for (const i of ITEMS) i.unit = (i.kind === 'fruit' || i.kind === 'fp' || i.kind === 'tt') ? 'lb' : 'each';
 export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+export const per = id => ITEM[id].unit === 'lb' ? 'KDU/lb' : 'KDU';
+export const qtyTxt = (id, n) => ITEM[id].unit === 'lb' ? `${n} lb` : `× ${n}`;
 
 // The crew: each has a car, a plot behind their driveway and an operation.
 // sells = what their operation puts out, buys = what it needs.
+// Each property's purpose ties to the canon. Vehicles live in bosses.js CARS.
+const FRUIT = ['papaya', 'lilikoi', 'rambutan', 'avocado', 'mtnapple', 'banana', 'starfruit', 'ulu'];
 export const OPS = {
-  jessie:     { op: 'Fruity Puppy kitchen',   car: 'Jungle truck',         sells: ['fpjar', 'papaya'],                 buys: ['papaya', 'lilikoi', 'aloe', 'spearmint', 'hibiscus', 'icbean', 'shea', 'cocoa', 'mangobutter', 'coconutoil'] },
-  ryan:       { op: 'Rooster Island grow',    car: 'Flatbed',              sells: ['papaya', 'lilikoi', 'starfruit', 'icbean'], buys: ['chainsaw', 'pump', 'eggs'] },
-  ipo:        { op: 'Fruity Puppy lab',       car: 'Pink scooter',         sells: ['fpjar'],                           buys: ['aloe', 'hibiscus', 'spearmint', 'starfruit', 'shea'] },
-  erv:        { op: 'Thorny Toad works',      car: 'Swamp buggy',          sells: ['facejuice'],                       buys: ['pricklypear', 'tangerine', 'spearmint'] },
-  dirtyblakk: { op: 'Kudoken swap yard',      car: 'Black lowrider',       sells: ['generator', 'chainsaw', 'tires'],  buys: ['fish', 'tin', 'fpjar', 'droneparts'] },
-  jeff:       { op: 'Avocado and apple grow', car: 'Old Tacoma',           sells: ['avocado', 'mtnapple', 'starfruit'],             buys: ['pump', 'tin'] },
-  dia:        { op: 'Botanical garden',       car: 'Hatchback',            sells: ['hibiscus', 'spearmint', 'aloe'],   buys: ['eggs', 'coconutoil', 'facejuice'] },
-  maxwell:    { op: 'Butter import shed',     car: 'Panel van',            sells: ['shea', 'cocoa'],                   buys: ['fish', 'papaya', 'rambutan'] },
-  vidu:       { op: 'Desert patch grow',      car: 'Jeep',                 sells: ['pricklypear', 'tangerine'],        buys: ['generator', 'tires'] },
-  shockbot:   { op: 'Parts shop',             car: 'Electric hot rod',     sells: ['generator', 'droneparts'],         buys: ['tin', 'chainsaw', 'pump'] },
-  tank:       { op: 'Scrap yard',             car: 'Armored truck',        sells: ['tin', 'pump', 'tires'],            buys: ['fish', 'ulu', 'avocado'] },
-  buffbro:    { op: 'Protein farm',           car: 'Lifted pickup',        sells: ['eggs', 'fish'],                    buys: ['avocado', 'banana', 'ulu'] },
-  pilot:      { op: 'Drone hangar',           car: 'Hover van',            sells: ['droneparts'],                      buys: ['fpjar', 'tangerine', 'facejuice'] },
-  monkey:     { op: 'Banana and ulu grow',    car: 'Go-kart',              sells: ['banana', 'ulu', 'rambutan'],       buys: ['mtnapple', 'fpjar', 'starfruit'] },
-  fonk:       { op: 'Coconut press',          car: 'Funky wagon',          sells: ['coconutoil', 'mangobutter'],       buys: ['facejuice', 'fish', 'lilikoi'] }
+  jessie:     { op: 'FlashTown fruit farm and safe house', sells: ['papaya', 'lilikoi', 'mtnapple', 'starfruit'], buys: [] },
+  ryan:       { op: 'Rooster Island, ice cream beans',     sells: ['icbean'], buys: [] },
+  ipo:        { op: 'Fruity Puppy kitchen',                sells: ['fpjar'], buys: ['papaya', 'lilikoi', 'aloe', 'spearmint', 'hibiscus', 'icbean', 'starfruit', 'shea', 'cocoa', 'mangobutter', 'coconutoil'] },
+  erv:        { op: 'Thorny Toad works',                   sells: ['facejuice'], buys: ['pricklypear', 'tangerine', 'spearmint', 'aloe'], need: ['pricklypear', 'tangerine', 'spearmint', 'aloe'] },
+  monkey:     { op: 'Monkey Jockey, his track is Road 17', sells: ['banana'], buys: ['mtnapple', 'starfruit'], link: { label: 'PLAY MONKEY JOCKEY', url: 'https://monkeyjockey.space' } },
+  pilot:      { op: 'Drone delivery and trunk spying',     sells: ['droneparts'], buys: ['fpjar', 'tangerine', 'facejuice'] },
+  mantis:     { op: 'Spaceship yard',                      sells: ['droneparts', 'tin'], buys: ['fpjar', 'ulu', 'generator'] },
+  fonk:       { op: 'Lava Guava Bomb Balm',                sells: ['bombbalm'], buys: ['coconutoil', 'shea', 'lilikoi'] },
+  dia:        { op: 'Fortunes and good deals',             sells: ['hibiscus', 'spearmint', 'aloe', 'avocado'], buys: ['eggs', 'facejuice', 'moontea'], fortune: true, discount: 0.8 },
+  vidu:       { op: 'Paint shop',                          sells: ['pricklypear', 'tangerine'], buys: ['generator', 'tin'], paint: true },
+  jeff:       { op: 'Tinctures',                           sells: ['tincture'], buys: FRUIT, need: FRUIT },
+  dave:       { op: 'Fishing',                             sells: ['fish'], buys: ['pump', 'tin', 'eggs'] },
+  skippy:     { op: 'Fishing',                             sells: ['fish'], buys: ['banana', 'mtnapple', 'tires'] },
+  dinny:      { op: 'General store, buys anything',        sells: ['moontea', 'pump', 'tin', 'chainsaw', 'speakers', 'eggs'], buys: ['fish', 'generator', 'droneparts', 'tires'], buysAll: true },
+  rich:       { op: 'Botanicals and oils',                 sells: ['aloe', 'hibiscus', 'coconutoil', 'shea'], buys: ['lilikoi', 'spearmint', 'starfruit'] },
+  nonna:      { op: 'Spaghetti kitchen',                   sells: ['spaghetti'], buys: ['tangerine', 'papaya', 'avocado', 'ulu', 'eggs'] },
+  tank:       { op: 'Armored transport, rents goons',      sells: [], buys: ['fish', 'ulu', 'spaghetti', 'protein'] },
+  shockbot:   { op: 'Tires on the corner of Road 16, music studio', sells: ['tires', 'generator'], buys: ['speakers', 'droneparts', 'tin', 'tires'], garage: true },
+  buffbro:    { op: 'Gym, fruit protein, tires on Road 5',  sells: ['protein', 'tires'], buys: ['banana', 'papaya', 'eggs', 'avocado'], garage: true },
+  gavin:      { op: 'Sells fruit',                         sells: ['avocado', 'banana'], buys: [] },
+  jay:        { op: 'Sells fruit',                         sells: ['banana', 'ulu'], buys: [] },
+  '4waze':    { op: 'Sells fruit',                         sells: ['rambutan', 'mtnapple'], buys: [] },
+  dirtyblakk: { op: 'Sells fruit',                         sells: ['ulu', 'papaya'], buys: [] },
+  maxwell:    { op: 'Sells fruit',                         sells: ['lilikoi', 'avocado'], buys: [] }
 };
 
 // Neighbors behind a few of the gateways. Game characters, not real people.
@@ -79,7 +120,8 @@ export function buildSpots(W) {
   for (const l of W.LANDMARKS) {
     if (l.kind === 'home' || l.kind === 'safe') {
       const o = OPS[l.crew]; if (!o) continue;
-      spots.push({ id: l.id, kind: 'crew', who: l.crew, name: crewName[l.crew].name, op: o.op, x: l.stop.x, z: l.stop.z, sells: o.sells.slice(), buys: o.buys.slice(), stash: l.kind === 'home' });
+      spots.push({ id: l.id, kind: 'crew', who: l.crew, name: crewName[l.crew].name, op: o.op, x: l.stop.x, z: l.stop.z, sells: o.sells.slice(), buys: o.buys.slice(), need: o.need || [], garage: !!o.garage, paint: !!o.paint, fortune: !!o.fortune, discount: o.discount || 1, link: o.link || null, core: o.buysAll ? o.buys.slice() : null, stash: l.kind === 'home' });
+      if (o.buysAll) { const sp = spots[spots.length - 1]; for (const i of ITEMS) if (!sp.buys.includes(i.id)) sp.buys.push(i.id); }
     } else if (l.kind === 'stand') {
       const it = ITEMS.find(i => i.name.toLowerCase() === l.fruit || i.id === l.fruit || (l.fruit === 'mountain apple' && i.id === 'mtnapple') || (l.fruit === 'apple banana' && i.id === 'banana'));
       if (it) spots.push({ id: l.id, kind: 'stand', who: null, name: l.label, op: 'Roadside stand', x: l.stop.x, z: l.stop.z, sells: [it.id], buys: [] });
@@ -118,22 +160,25 @@ export function spotWave(s, id, t) {
 }
 // What the player pays this spot for one.
 export function askPrice(s, id, t) {
-  const f = 0.62 + 0.42 * h01(s.id, id, 'a') - (s.kind === 'stand' ? 0.12 : 0);
-  return Math.max(1, Math.round(ITEM[id].base * f * marketWave(id, t) * spotWave(s, id, t) * (1 + (s.press[id] || 0))));
+  const f = (0.62 + 0.42 * h01(s.id, id, 'a') - (s.kind === 'stand' ? 0.12 : 0)) * (s.discount || 1), sp = s.special && s.special[id];
+  const m = sp && sp.until > t ? sp.mult : 1;
+  return Math.max(1, Math.round(ITEM[id].base * f * marketWave(id, t) * spotWave(s, id, t) * (1 + (s.press[id] || 0)) * m));
 }
 // What this spot pays the player for one.
 export function bidPrice(s, id, t) {
-  const f = 0.95 + 0.6 * h01(s.id, id, 'b');
-  return Math.max(1, Math.round(ITEM[id].base * f * marketWave(id, t) * spotWave(s, id, t + 37) * (1 + (s.press[id] || 0))));
+  const f = (0.95 + 0.6 * h01(s.id, id, 'b')) * (s.need && s.need.includes(id) ? 1.35 : 1) * (s.core && !s.core.includes(id) ? 0.55 : 1), w = s.want && s.want[id];
+  const m = w && w.until > t ? w.mult : 1;
+  return Math.max(1, Math.round(ITEM[id].base * f * marketWave(id, t) * spotWave(s, id, t + 37) * (1 + (s.press[id] || 0)) * m));
 }
 // Average price around the neighborhood right now, for the trunk cards.
 export function streetPrice(id, t) { return Math.max(1, Math.round(ITEM[id].base * marketWave(id, t))); }
 
-export function tick(spots, dt) {
+export function tick(spots, dt, now = 0) {
   for (const s of spots) {
     for (const k in s.press) { s.press[k] *= Math.exp(-dt / 90); if (Math.abs(s.press[k]) < 0.002) delete s.press[k]; }
+    if (s.temp) for (const k in s.temp) if (s.temp[k] < now) { delete s.temp[k]; s.sells = s.sells.filter(i => i !== k); }
     s.rs = (s.rs || 0) + dt;
-    if (s.rs > 20) { s.rs = 0; for (const i of s.sells) if (s.stock[i] < stockMax(s, i)) s.stock[i]++; }
+    if (s.rs > 20) { s.rs = 0; for (const i of s.sells) if (!(s.temp && s.temp[i]) && s.stock[i] < stockMax(s, i)) s.stock[i]++; }
   }
 }
 
@@ -156,4 +201,54 @@ export function sell(st, s, id, t) {
   st.kdu += p; st.trunk[id]--; if (!st.trunk[id]) delete st.trunk[id];
   s.press[id] = Math.max(-0.5, (s.press[id] || 0) - 0.035);
   return null;
+}
+
+// What a spot buys right now: its usual list plus any live WANTED post.
+export function buysNow(s, t) { const out = s.buys.slice(); if (s.want) for (const k in s.want) if (s.want[k].until > t && !out.includes(k)) out.push(k); return out; }
+
+// The Eden Roc neighborhood group: a post every minute or two, a SPECIAL (cheap, short time) or a WANTED (pays big).
+const OPENERS = { special: ['Selling today only', 'Gotta move this', 'Cheap cheap', 'First come first serve', 'Pau, letting go'],
+  want: ['Need asap', 'Paying good', 'Anybody get', 'Looking for', 'Will pay cash KDU'] };
+const a = n => (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n;
+export function makePost(spots, t, r) {
+  const pick = a => a[Math.floor(r() * a.length)];
+  const kind = r() < 0.55 ? 'special' : 'want';
+  const dur = 120 + Math.floor(r() * 180);
+  if (kind === 'special' && r() < 0.6) {
+    // Random Puna junk from a neighbor: a one-off for sale, short time, first come first serve.
+    const nb = spots.filter(x => x.kind === 'neighbor'), s = pick(nb), id = pick(ITEMS.filter(i => i.kind === 'junk')).id;
+    if (!s.sells.includes(id)) { s.sells.push(id); s.temp = s.temp || {}; s.temp[id] = t + dur; }
+    s.stock[id] = 1 + Math.floor(r() * 2);
+    const mult = 0.5 + r() * 0.25; s.special = s.special || {}; s.special[id] = { mult, until: t + dur };
+    const lines = [`I have ${a(ITEM[id].name.toLowerCase())} for sale, ${askPrice(s, id, t)} KDU`, `Selling ${a(ITEM[id].name.toLowerCase())}, ${askPrice(s, id, t)} KDU firm`, `Gotta get rid of ${a(ITEM[id].name.toLowerCase())}. ${askPrice(s, id, t)} KDU`];
+    return { kind, spot: s.id, who: s.name, whoId: null, item: id, price: askPrice(s, id, t), at: t, until: t + dur, text: pick(lines) + ` at ${s.name.replace("'s place", "'s")}.` };
+  }
+  if (kind === 'special') {
+    const cand = spots.filter(s => s.sells.length && s.kind !== 'stand'); const s = pick(cand), id = pick(s.sells);
+    const mult = 0.45 + r() * 0.2; s.special = s.special || {}; s.special[id] = { mult, until: t + dur };
+    s.stock[id] = Math.max(s.stock[id], Math.ceil(stockMax(s, id) * 0.8));
+    return { kind, spot: s.id, who: s.name, whoId: s.who, item: id, price: askPrice(s, id, t), at: t, until: t + dur,
+      text: `${pick(OPENERS.special)}: ${ITEM[id].name.toLowerCase()} ${askPrice(s, id, t)} ${per(id)} at ${s.kind === 'crew' ? s.name + "'s" : s.name.replace("'s place", "'s")}.` };
+  }
+  const sold = ITEMS.filter(i => spots.filter(x => x.sells.includes(i.id)).length >= 2);
+  const id = pick(sold).id, cand = spots.filter(x => x.kind !== 'stand' && !x.sells.includes(id) && !x.core); const s = pick(cand);
+  const mult = 1.5 + r() * 0.6; s.want = s.want || {}; s.want[id] = { mult, until: t + dur };
+  return { kind, spot: s.id, who: s.name, whoId: s.who, item: id, price: bidPrice(s, id, t), at: t, until: t + dur,
+    sources: spots.filter(x => x.sells.includes(id) && x.stock[id] > 0).sort(() => r() - 0.5).slice(0, 3).map(x => x.id),
+    text: `${pick(OPENERS.want)} ${ITEM[id].name.toLowerCase()}. I pay ${bidPrice(s, id, t)} KDU ${ITEM[id].unit === 'lb' ? 'a lb' : 'each'} at ${s.kind === 'crew' ? s.name + "'s" : s.name.replace("'s place", "'s")}.` };
+}
+
+// Dia's fortune: real tips from the live market. Where your trunk sells best, and the cheapest buy of something in demand.
+export function fortune(spots, st, t, r) {
+  const lines = [], have = Object.keys(st.trunk).filter(k => st.trunk[k] > 0);
+  for (const id of have.slice(0, 3)) {
+    let best = null, bp = 0; for (const s of spots) if (buysNow(s, t).includes(id)) { const p = bidPrice(s, id, t); if (p > bp) { bp = p; best = s; } }
+    if (best) lines.push(`Your ${ITEM[id].name.toLowerCase()} fetch ${bp} KDU at ${best.name.replace("'s place", "'s")}. Nobody else pay like that.`);
+  }
+  // one cheap buy that someone pays double for
+  let deal = null, gain = 0;
+  for (const s of spots) for (const id of s.sells) { if (!(s.stock[id] > 0)) continue; const a = askPrice(s, id, t); for (const b of spots) if (b !== s && buysNow(b, t).includes(id)) { const g = bidPrice(b, id, t) - a; if (g > gain) { gain = g; deal = [s, b, id, a, bidPrice(b, id, t)]; } } }
+  if (deal) lines.push(`I see ${ITEM[deal[2]].name.toLowerCase()} at ${deal[0].name.replace("'s place", "'s")} for ${deal[3]}. ${deal[1].name.replace("'s place", "'s")} pay ${deal[4]}. Go.`);
+  if (!lines.length) lines.push('Da cards stay quiet today. Come back when your trunk get something.');
+  return lines;
 }

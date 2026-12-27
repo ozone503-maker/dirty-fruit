@@ -138,11 +138,13 @@ function pothole(x, z, prob) {
 export function lava(x, z) {
   return 1.9 * noise(x / 110, z / 110) + 0.75 * noise(x / 28 + 31, z / 28 + 17) + 0.22 * noise(x / 7 + 5, z / 7 + 9);
 }
+// Pothole odds per 5 m cell. Eden Roc has a lot of potholes, paved roads included.
+export function holeProb(r) { return (r.type === 'P' || r.type === 'T') ? 0.08 : r.paved ? 0.3 : 0.55; }
 function roadBump(x, z, s) {
-  if (s.type === 'P' || s.type === 'T') return 0.012 * noise(x / 3, z / 3) - 0.6 * pothole(x, z, 0.01);
-  if (s.paved) return 0.03 * noise(x / 3, z / 3) + 0.08 * noise(x / 24, z / 24) - pothole(x, z, 0.05);
+  if (s.type === 'P' || s.type === 'T') return 0.012 * noise(x / 3, z / 3) - 0.8 * pothole(x, z, holeProb(s));
+  if (s.paved) return 0.03 * noise(x / 3, z / 3) + 0.08 * noise(x / 24, z / 24) - pothole(x, z, holeProb(s));
   // Eden Roc cinder and lava gravel: washboard, long heaves and lots of potholes
-  return 0.07 * noise(x / 2.2, z / 2.2) + 0.32 * noise(x / 26, z / 26) + 0.04 * Math.sin((x + z) * 1.9) - 1.25 * pothole(x, z, 0.34);
+  return 0.07 * noise(x / 2.2, z / 2.2) + 0.32 * noise(x / 26, z / 26) + 0.04 * Math.sin((x + z) * 1.9) - 1.25 * pothole(x, z, holeProb(s));
 }
 // info: onRoad, paved, edge (m outside road edge), road index, terrain (mesh height)
 export function surface(x, z, info) {
@@ -201,20 +203,29 @@ const poGate = nearRoad('South Kopua Road', -1244, -5668), mkGate = nearRoad('So
 // The crew. Safe houses are game spots on real Eden Roc streets, not anyone's real address.
 export const CREW = [
   { id: 'jessie', name: 'Jessie', tag: 'Ozone', color: '#ff7a2f' },
-  { id: 'ryan', name: 'Ryan', tag: 'Ninjaneer', color: '#3fa9f5', road: 'Jungle King Drive', f: 0.55, side: 1 },
-  { id: 'dirtyblakk', name: 'Dirty Blakk', tag: 'Kudoken', color: '#a259ff', road: 'Waimaka O Pele Road', f: 0.72, side: -1 },
-  { id: 'jeff', name: 'Jeff', tag: 'Straight Lace', color: '#8bc34a', road: 'Ohia-Lani Road', f: 0.35, side: 1 },
-  { id: 'dia', name: 'Dia', tag: '', color: '#ef4444', road: 'Kaleponi Road', f: 0.6, side: -1 },
-  { id: 'maxwell', name: 'Maxwell Edison', tag: '', color: '#f2c230', road: 'Ala Road', f: 0.75, side: 1 },
-  { id: 'vidu', name: 'Vidu', tag: '', color: '#22d3ee', road: 'Kahikopele Street', f: 0.5, side: -1 },
-  { id: 'shockbot', name: 'ShockBot', tag: 'Built Different', color: '#9ca3af', road: 'Makoa Street', f: 0.5, side: 1 },
-  { id: 'tank', name: 'Tank', tag: '', color: '#b45309', road: 'Omeka Road', f: 0.45, side: -1 },
-  { id: 'buffbro', name: 'Buff Bro', tag: '', color: '#60a5fa', road: 'Kokokahi Street', f: 0.5, side: 1 },
-  { id: 'erv', name: 'Erv', tag: 'Thorny Toad', color: '#84cc16', road: 'Apuakehau Road', f: 0.4, side: -1 },
-  { id: 'ipo', name: 'Ipo', tag: 'Fruity Puppy', color: '#f472b6', road: 'Palainui Avenue', f: 0.55, side: 1 },
-  { id: 'pilot', name: 'Mystery Drone Pilot', tag: '', color: '#7aa7ff', road: 'Pikake Street', f: 0.45, side: -1 },
-  { id: 'monkey', name: 'Monkey Jockey', tag: '', color: '#facc15', road: 'Menpachi Street', f: 0.5, side: 1 },
-  { id: 'fonk', name: 'Fonk', tag: 'Relentless', color: '#c084fc', road: 'Pilo Street', f: 0.5, side: -1 }
+  { id: 'ryan', name: 'Ryan', tag: 'Rooster Island', color: '#3fa9f5', road: 'Punahele Street', f: 0.595, side: 1 },
+  { id: 'erv', name: 'Erv', tag: 'Thorny Toad', color: '#84cc16', road: 'Punahele Street', f: 0.3, side: -1 },
+  { id: 'ipo', name: 'Ipo', tag: 'Fruity Puppy', color: '#f472b6', road: 'Punahele Street', f: 0.665, side: -1 },
+  { id: 'vidu', name: 'Vidu', tag: '', color: '#22d3ee', road: 'Akala Street', f: 0.5, side: -1 },
+  { id: 'dirtyblakk', name: 'Dirty Blakk', tag: 'Kudoken', color: '#a259ff', road: 'Wailele Street', f: 0.5, side: -1 },
+  { id: 'jeff', name: 'Jeff', tag: 'Straight Lace', color: '#8bc34a', road: 'Naia Street', f: 0.4, side: 1 },
+  { id: 'dia', name: 'Dia', tag: '', color: '#ef4444', road: 'Painui Street', f: 0.5, side: -1 },
+  { id: 'maxwell', name: 'Maxwell Edison', tag: '', color: '#f2c230', road: 'Ahi Street', f: 0.7, side: 1 },
+  { id: 'shockbot', name: 'ShockBot', tag: 'Tires', color: '#9ca3af', road: 'Alapua Street', f: 0.05, side: -1 },
+  { id: 'tank', name: 'Tank', tag: '', color: '#b45309', road: 'Maile Street', f: 0.5, side: -1 },
+  { id: 'buffbro', name: 'Buff Bro', tag: '', color: '#60a5fa', road: 'Amakihi Street', f: 0.5, side: 1 },
+  { id: 'pilot', name: 'Mystery Drone Pilot', tag: '', color: '#7aa7ff', road: 'Kopaa Street', f: 0.5, side: -1 },
+  { id: 'monkey', name: 'Monkey Jockey', tag: 'Punahele Sprint', color: '#facc15', road: 'Ohelo Street', f: 0.5, side: 1 },
+  { id: 'fonk', name: 'Fonk', tag: 'Relentless', color: '#c084fc', road: 'Pilo Street', f: 0.5, side: -1 },
+  { id: 'gavin', name: 'Gavin', tag: '', color: '#0ea5e9', road: 'Alani Street', f: 0.5, side: 1 },
+  { id: 'rich', name: 'Rich', tag: '', color: '#e11d48', road: 'Kaimana Street', f: 0.22, side: -1 },
+  { id: 'mantis', name: 'Mantis', tag: 'Spaceships', color: '#a3e635', road: 'Punawai Avenue', f: 0.5, side: 1 },
+  { id: '4waze', name: '4Waze', tag: '', color: '#f97316', road: 'Mahina Street', f: 0.5, side: -1 },
+  { id: 'jay', name: 'Jay', tag: '', color: '#14b8a6', road: 'Ahiukau Street', f: 0.5, side: 1 },
+  { id: 'nonna', name: 'Spaghetti Nonna', tag: '', color: '#a855f7', road: 'Maliekai Street', f: 0.5, side: -1 },
+  { id: 'dave', name: 'Dave', tag: '', color: '#65a30d', road: 'Nene Street', f: 0.75, side: 1 },
+  { id: 'skippy', name: 'Skippy', tag: '', color: '#38bdf8', road: 'Moano Street', f: 0.5, side: -1 },
+  { id: 'dinny', name: 'Dinny', tag: 'Moon Tea', color: '#fb7185', road: 'Kolea Street', f: 0.5, side: 1 }
 ];
 export const LANDMARKS = [
   landmark('flashtown', 'FlashTown', 'home', ft.p, ft.side, 20, { note: PLACES.flashtown.note, crew: 'jessie', color: '#ff7a2f' }),
@@ -533,7 +544,7 @@ export function* buildWindow(cx, cz, quality = 1) {
   // potholes you can see: the same cells the truck drops into
   const HOLES = [], seen = new Set();
   roads.forEach(r => {
-    const prob = (r.type === 'P' || r.type === 'T') ? 0.01 : r.paved ? 0.05 : 0.34, hw = r.w / 2;
+    const prob = holeProb(r), hw = r.w / 2;
     for (let k = 0; k < r.pts.length - 1; k++) {
       const a = r.pts[k], b = r.pts[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / L, tz = (b.z - a.z) / L;
       for (let d = 0; d < L; d += 2) for (let o = -hw; o <= hw + 0.01; o += 2) {

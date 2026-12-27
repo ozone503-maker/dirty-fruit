@@ -1,5 +1,6 @@
 // Jungle Smuggler trade screens: deal panel at any trading spot, pop the trunk, stash at FlashTown.
 import * as TR from './trade.js';
+import { buildGraph, route, makeRunner, stepRunner } from './rivals.js';
 
 const $ = id => document.getElementById(id);
 const CSS = `
@@ -34,11 +35,26 @@ const CSS = `
 .icard button.sell{background:#b45309}.icard button:disabled{opacity:.4}
 #tradeSheet .stash{display:flex;gap:6px;flex-wrap:wrap}
 #tradeSheet .stash button{flex:1;min-width:90px;border:1px solid #fbbf24;background:#2a2108;color:#fde68a;border-radius:10px;padding:10px 6px;font-weight:900;font-size:12px}
+#feedBtn{border-color:rgba(96,165,250,.7)!important;color:#bfdbfe!important;position:relative}
+#feedBtn em{position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border-radius:999px;font-style:normal;font-size:10px;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 4px}
+#feedToast{position:absolute;left:10px;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 118px);z-index:8;display:flex;justify-content:center;pointer-events:none;transition:opacity .4s,transform .4s}
+#feedToast.off{opacity:0;transform:translateY(-12px)}
+#feedToast div{pointer-events:auto;max-width:420px;background:#f0f4ff;color:#111827;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.55);padding:8px 10px;display:flex;gap:8px;align-items:center;font-size:12.5px;font-weight:700;line-height:1.25;border-left:5px solid #1877f2}
+.post{background:#f0f4ff;color:#111827;border-radius:12px;padding:9px 10px;margin-bottom:8px;display:flex;gap:9px;align-items:flex-start;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.post .av,#feedToast .av{width:38px;height:38px;border-radius:50%;flex:none;background:#cbd5e1 center top/cover no-repeat;display:flex;align-items:center;justify-content:center;font:900 16px system-ui;color:#10170f}
+.post .tx{flex:1;min-width:0;font-size:13px;line-height:1.3}
+.post .tx b{display:block;font-size:12px;color:#1d4ed8}
+.post .tx small{display:block;color:#64748b;font-weight:700;font-size:11px;margin-top:2px}
+.post .tag{display:inline-block;font-size:9px;font-weight:900;letter-spacing:.12em;border-radius:4px;padding:1px 5px;margin-right:4px;color:#fff}
+.post button{border:0;border-radius:8px;background:#1877f2;color:#fff;font-weight:900;font-size:12px;padding:8px 10px;flex:none}
+.post.old{opacity:.45}
+.icard .hot{font-size:9px;font-weight:900;letter-spacing:.1em;color:#fff;background:#dc2626;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 #tradeMsg{min-height:16px;font-size:12px;font-weight:800;color:#fca5a5;margin:4px 2px}
 `;
 
 export function initTrade(ctx) {
-  const { W, S, getT, ipo, save, beep, CREWK, crewImg } = ctx;
+  const { W, S, getT, ipo, save, beep, CREWK, crewImg, setPaint } = ctx;
+  if (S.paint && setPaint) setPaint(S.paint);
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const SPOTS = TR.buildSpots(W), SPOT = Object.fromEntries(SPOTS.map(s => [s.id, s]));
   const NB_BY_GATE = Object.fromEntries(SPOTS.filter(s => s.gate).map(s => [s.gate, s]));
@@ -48,28 +64,42 @@ export function initTrade(ctx) {
   const deal = document.createElement('button'); deal.id = 'dealBtn'; deal.hidden = true; $('wrap').appendChild(deal);
   const tb = document.createElement('button'); tb.id = 'trunkBtn'; tb.textContent = 'POP THE TRUNK';
   $('road').parentNode.insertBefore(tb, $('road'));
+  const fb = document.createElement('button'); fb.id = 'feedBtn'; fb.innerHTML = 'EDEN ROC GROUP<em hidden>0</em>';
+  $('road').parentNode.insertBefore(fb, $('road'));
+  const toast = document.createElement('div'); toast.id = 'feedToast'; toast.className = 'off'; $('wrap').appendChild(toast);
   const sheet = document.createElement('div'); sheet.id = 'tradeSheet'; sheet.hidden = true;
   sheet.innerHTML = '<div class="sheet"></div>'; $('wrap').appendChild(sheet);
   const box = sheet.firstChild;
   ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove'].forEach(ev => sheet.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
   sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
 
-  let near = null, open = null, msg = '', refreshT = 0;
+  let near = null, open = null, msg = '', refreshT = 0, target = null, unread = 0, toastT = 0;
+  const POSTS = [], rnd = (() => { let k = 1 + Math.floor(Math.random() * 1e6); return () => (k = (k * 16807) % 2147483647) / 2147483647; })();
+  let nextPost = 25, G = null;
   const t = () => S.time;
 
   function trend(now, before) { return now > before ? '<i class="up">▲</i>' : now < before ? '<i class="dn">▼</i>' : ''; }
-  function card(id, { price, prev, qty, acts }) {
+  function card(id, { price, prev, qty, acts, hot }) {
     const it = TR.ITEM[id], k = TR.KINDS[it.kind];
     return `<div class="icard"><div class="band" style="background:${k.col}">${k.label}</div>
       <div class="body"><div class="ic" style="background:${it.col}">${it.icon}</div><div><div class="nm">${it.name}</div>${qty != null ? `<div class="qty">${qty}</div>` : ''}</div></div>
       <div class="bl">${it.blurb}</div>
-      <div class="pr"><span>${price} KDU${trend(price, prev)}</span></div>
+      <div class="pr"><span>${price} ${TR.per(id)}${trend(price, prev)}${hot ? `<span class="hot">${hot}</span>` : ''}</span></div>
       ${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
   }
   function face(s) {
     if (!s.who) return `<div class="face" style="background-color:#fbbf24">${s.kind === 'stand' ? '🧺' : '🏠'}</div>`;
     const c = CREWK[s.who], im = crewImg[s.who], ok = im && im.complete && im.naturalWidth;
     return ok ? `<div class="face" style="background-color:${c.color};background-image:url(${im.src})"></div>` : `<div class="face" style="background-color:${c.color}">${c.name[0]}</div>`;
+  }
+  function avatar(p) {
+    const im = p.whoId && crewImg[p.whoId], ok = im && im.complete && im.naturalWidth, c = p.whoId && CREWK[p.whoId];
+    return ok ? `<div class="av" style="background-color:${c.color};background-image:url(${im.src})"></div>` : `<div class="av" style="background-color:${c ? c.color : '#fbbf24'}">${p.who[0]}</div>`;
+  }
+  function left(p, now) { const s = Math.max(0, Math.round(p.until - now)); return s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left` : 'gone'; }
+  function post(p, k, now) {
+    const live = p.until > now && !p.taken, it = TR.ITEM[p.item];
+    return `<div class="post ${live ? '' : 'old'}">${avatar(p)}<div class="tx"><b>${p.who.replace("'s place", '')}</b><span class="tag" style="background:${p.kind === 'special' ? '#16a34a' : '#dc2626'}">${p.kind === 'special' ? 'SPECIAL' : 'WANTED'}</span>${it.icon} ${p.text}<small>${p.taken ? (p.taken === 'you' ? 'You got it' : 'Gone. ' + CREWK[p.taken].name + ' got there first') : left(p, now)}${!p.taken && p.racers && p.racers.length ? ' · racing you: ' + p.racers.map(r => CREWK[r.who].name).join(', ') : ''}${live && p.sources && p.sources.length ? '<br>Get it at: ' + p.sources.map(id => SPOT[id].name.replace("'s place", "'s") + ' ' + TR.askPrice(SPOT[id], p.item, now)).join(' · ') : ''}${target && target.id === p.spot ? ' · on your map' : ''}</small></div>${live ? `<button data-a="go" data-k="${k}">MAP IT</button>` : ''}</div>`;
   }
   function moneyRow() {
     return `<div class="money"><div class="pill" style="color:#fde68a;border-color:#fbbf24">ON YOU ${Math.round(S.kdu)} KDU</div>
@@ -79,20 +109,31 @@ export function initTrade(ctx) {
   function render() {
     if (!open) return;
     const now = t();
+    if (open === 'feed') {
+      box.innerHTML = `<div class="top"><div class="face" style="background-color:#1877f2;color:#fff">f</div><div class="who"><b>Eden Roc Swap and Shop</b><span>Neighborhood group. Specials and wanted posts, short time only.</span></div><button class="x" data-a="close">CLOSE</button></div>
+        ${POSTS.length ? POSTS.map((p, k) => post(p, k, now)).join('') : '<div class="empty">Quiet right now. Posts pop up every minute or two.</div>'}`;
+      return;
+    }
     if (open === 'trunk') {
       const ids = Object.keys(S.trunk).filter(i => S.trunk[i] > 0);
       let worth = 0; ids.forEach(i => worth += S.trunk[i] * TR.streetPrice(i, now));
       box.innerHTML = `<div class="top"><div class="face" style="background-color:#fbbf24">🛻</div><div class="who"><b>Your trunk</b><span>Street prices right now, about ${worth} KDU all in</span></div><button class="x" data-a="close">CLOSE</button></div>
-        ${moneyRow()}<h3>IN THE BED</h3><div class="grid">${ids.length ? ids.map(i => card(i, { price: TR.streetPrice(i, now), prev: TR.streetPrice(i, now - 20), qty: '× ' + S.trunk[i] })).join('') : '<div class="empty">Empty. Pull up to a gate or a crew driveway and deal.</div>'}</div>
+        ${moneyRow()}<h3>IN THE BED</h3><div class="grid">${ids.length ? ids.map(i => card(i, { price: TR.streetPrice(i, now), prev: TR.streetPrice(i, now - 20), qty: TR.qtyTxt(i, S.trunk[i]) })).join('') : '<div class="empty">Empty. Pull up to a gate or a crew driveway and deal.</div>'}</div>
         <h3>EVERY CARD</h3><div class="grid">${TR.ITEMS.map(i => card(i.id, { price: TR.streetPrice(i.id, now), prev: TR.streetPrice(i.id, now - 20) })).join('')}</div>`;
     } else {
       const s = SPOT[open];
-      const sells = s.sells.map(i => card(i, { price: TR.askPrice(s, i, now), prev: TR.askPrice(s, i, now - 20), qty: s.stock[i] + ' in stock',
+      const sells = s.sells.map(i => card(i, { hot: s.special && s.special[i] && s.special[i].until > now ? 'SPECIAL' : '', price: TR.askPrice(s, i, now), prev: TR.askPrice(s, i, now - 20), qty: TR.qtyTxt(i, s.stock[i]).replace('× ', '') + ' in stock',
         acts: `<button data-a="buy" data-i="${i}" ${s.stock[i] > 0 ? '' : 'disabled'}>BUY 1</button>` })).join('');
-      const buys = s.buys.map(i => card(i, { price: TR.bidPrice(s, i, now), prev: TR.bidPrice(s, i, now - 20), qty: 'you have ' + (S.trunk[i] || 0),
+      const hotS = i => s.special && s.special[i] && s.special[i].until > now ? 'SPECIAL' : '', hotW = i => s.want && s.want[i] && s.want[i].until > now ? 'WANTED' : '';
+      const buys = TR.buysNow(s, now).map(i => card(i, { hot: hotW(i), price: TR.bidPrice(s, i, now), prev: TR.bidPrice(s, i, now - 20), qty: 'you have ' + TR.qtyTxt(i, S.trunk[i] || 0).replace('× ', ''),
         acts: `<button class="sell" data-a="sell" data-i="${i}" ${S.trunk[i] ? '' : 'disabled'}>SELL 1</button><button class="sell" data-a="sellall" data-i="${i}" ${S.trunk[i] ? '' : 'disabled'}>ALL</button>` })).join('');
       box.innerHTML = `<div class="top">${face(s)}<div class="who"><b>${s.name}</b><span>${s.op}</span></div><button class="x" data-a="close">CLOSE</button></div>
         ${moneyRow()}<div id="tradeMsg">${msg}</div>
+        ${s.link ? `<h3>NEXT DOOR</h3><div class="stash"><button data-a="link">${s.link.label}</button></div>` : ''}
+        ${s.fortune ? `<h3>FORTUNE</h3><div class="stash"><button data-a="fortune">READ MY CARDS 10 KDU</button></div>${fortuneText ? `<div class="empty" style="color:#e9d5ff;font-size:13px;line-height:1.35">${fortuneText}</div>` : ''}` : ''}
+        ${s.paint ? `<h3>PAINT SHOP · 40 KDU</h3><div class="stash">${PAINTS.map(([n, c]) => `<button data-a="paint" data-c="${c}" style="background:${c};color:#111;border-color:#fff">${n}</button>`).join('')}</div>` : ''}
+        ${s.garage ? `<h3>TIRES · ${S.trunk.tires ? 'you have ' + S.trunk.tires + ' in the trunk' : TR.askPrice(s, 'tires', now) + ' KDU a tire'}</h3><div class="stash">${S.tyres.map((h, k) => `<button data-a="tire" data-k="${k}" ${h >= 99 ? 'disabled' : ''}>${TIRE_N[k]} ${tireHearts(h)}<br>NEW TIRE</button>`).join('')}</div>
+        <h3>BODY WORK · CAR ${carHearts()}</h3><div class="stash"><button data-a="body" ${S.car >= 99 ? 'disabled' : ''}>FIX THE TRUCK ${bodyCost()} KDU</button></div>` : ''}
         ${s.stash ? `<h3>SAFE HOUSE STASH</h3><div class="stash"><button data-a="stash">STASH ALL</button><button data-a="take" data-n="50">TAKE 50</button><button data-a="take" data-n="200">TAKE 200</button></div>` : ''}
         <h3>FOR SALE</h3><div class="grid">${sells || '<div class="empty">Nothing for sale here.</div>'}</div>
         <h3>WANTS TO BUY</h3><div class="grid">${buys || '<div class="empty">Not buying today.</div>'}</div>`;
@@ -102,21 +143,82 @@ export function initTrade(ctx) {
     const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
     const a = b.dataset.a, i = b.dataset.i, s = SPOT[open]; msg = '';
     if (a === 'close') return close();
-    if (a === 'buy') { const r = TR.buy(S, s, i, t()); if (r) msg = r; else beep(880, .06, 'triangle', .05); }
+    if (a === 'go') { const p = POSTS[+b.dataset.k]; target = SPOT[p.spot]; ipo(`${target.name.replace("'s place", "'s")} stay on your map now. Go get um before da post pau.`); close(); return; }
+    if (a === 'buy') { const r = TR.buy(S, s, i, t()); if (r) msg = r; else { beep(880, .06, 'triangle', .05); for (const p of POSTS) if (p.kind === 'special' && p.spot === s.id && p.item === i && !p.taken) { p.taken = 'you'; p.racers = []; } } }
     if (a === 'sell') { const r = TR.sell(S, s, i, t()); if (r) msg = r; else beep(1320, .06, 'triangle', .05); }
     if (a === 'sellall') { let k = 0; while (S.trunk[i] > 0 && !TR.sell(S, s, i, t())) k++; if (k) beep(1320, .1, 'triangle', .06); }
+    if (a === 'link') { window.open(s.link.url, '_blank'); return; }
+    if (a === 'fortune') { if (S.kdu < 10) msg = 'Not enough KDU on you'; else { S.kdu -= 10; fortuneText = TR.fortune(SPOTS, S, t(), rnd).join('<br>'); ipo('Dia shuffle da cards an look at you funny.'); } }
+    if (a === 'paint') { if (S.kdu < 40) msg = 'Not enough KDU on you'; else { S.kdu -= 40; S.paint = b.dataset.c; setPaint && setPaint(S.paint); ipo('Vidu wen paint da truck. Looking sharp, brah.'); } }
+    if (a === 'tire') { const k = +b.dataset.k;
+      if (S.trunk.tires) { S.trunk.tires--; if (!S.trunk.tires) delete S.trunk.tires; S.tyres[k] = 100; ipo(`${s.name} put your tire on da ${TIRE_N[k].toLowerCase()}.`); }
+      else { const c = TR.askPrice(s, 'tires', t()); if (S.kdu < c) msg = 'Not enough KDU on you'; else { S.kdu -= c; S.tyres[k] = 100; ipo(`New ${TIRE_N[k].toLowerCase()} tire on. Good fo go.`); } } }
+    if (a === 'body') { const c = bodyCost(); if (S.kdu < c) msg = 'Not enough KDU on you'; else { S.kdu -= c; S.car = 100; ipo('Truck all fixed up. Try no smash um again.'); } }
     if (a === 'stash') { S.stash += S.kdu; S.kdu = 0; ipo('KDU stashed at FlashTown. Nobody can jack um from here.'); }
     if (a === 'take') { const n = Math.min(+b.dataset.n, S.stash); S.stash -= n; S.kdu += n; }
     S.walletPulse = .3; persist(); render();
   });
+  const PAINTS = [['RUST', '#ffffff'], ['RED', '#e0605a'], ['OHIA', '#7fbf6a'], ['SKY', '#7fb6e8'], ['GOLD', '#f2cf63'], ['PINK', '#f49ac8'], ['BLACK', '#5a5a5a']];
+  let fortuneText = '';
+  const TIRE_N = ['FRONT L', 'FRONT R', 'BACK L', 'BACK R'];
+  const tireHearts = h => { const n = Math.ceil(h / 25); return n <= 1 ? n + '💔' : n + '❤️'; };
+  const carHearts = () => { let o = ''; for (let k = 0; k < 5; k++) o += S.car > k * 20 ? '❤️' : '🤍'; return o; };
+  function bodyCost() { return Math.max(0, Math.ceil((100 - S.car) * 0.8)); }
   function persist() { S.spotStock = Object.fromEntries(SPOTS.map(s => [s.id, s.stock])); save(); }
-  function show(id) { open = id; msg = ''; sheet.hidden = false; render(); }
+  function show(id) { open = id; msg = ''; fortuneText = ''; sheet.hidden = false; render(); }
   function close() { open = null; sheet.hidden = true; }
   deal.onclick = e => { e.stopPropagation(); if (near) show(near.id); };
   tb.onclick = e => { e.stopPropagation(); open === 'trunk' ? close() : show('trunk'); };
+  fb.onclick = e => { e.stopPropagation(); if (open === 'feed') return close(); unread = 0; badge(); show('feed'); };
+  toast.onclick = e => { e.stopPropagation(); unread = 0; badge(); show('feed'); };
+  function stepRacers(dt) {
+    const T = getT(), now = t();
+    for (const p of POSTS) {
+      if (!p.racers || !p.racers.length || p.taken || p.until < now) continue;
+      const sp = SPOT[p.spot], hereMe = Math.hypot(T.x - sp.x, T.z - sp.z) < 16;
+      for (const r of p.racers) {
+        if (r.arrivedAt) continue;
+        stepRunner(r, dt);
+        if (!r.warned && Math.hypot(r.x - sp.x, r.z - sp.z) < 160) { r.warned = true; if (hereMe || (target && target.id === sp.id)) ipo(`${CREWK[r.who].name} almost to ${sp.name.replace("'s place", "'s")}. Hurry!`); }
+        if (r.done) { r.arrivedAt = now; if (hereMe) ipo(`${CREWK[r.who].name} wen pull up. Grab um fast or you gotta scrap fo um.`); }
+      }
+      const first = p.racers.filter(r => r.arrivedAt).sort((a, b) => a.arrivedAt - b.arrivedAt)[0];
+      if (first && now - first.arrivedAt > (hereMe ? 8 : 0)) {
+        p.taken = first.who; sp.stock[p.item] = 0; if (sp.special) delete sp.special[p.item];
+        if (target && target.id === sp.id) target = null;
+        toast.innerHTML = `<div>${avatar(p)}<span><b style="color:#b91c1c">SOLD</b> ${TR.ITEM[p.item].name} at ${sp.name.replace("'s place", "'s")}. ${CREWK[first.who].name} got there first.</span></div>`; toast.className = ''; toastT = 5;
+        if (open === 'feed' || open === sp.id) render();
+      }
+    }
+  }
+  // Places that light up on the map for a live WANTED post: where to buy, with today's price.
+  function sources() { const out = [], now = t(); for (const p of POSTS) if (p.kind === 'want' && p.until > now && p.sources) for (const id of p.sources) out.push({ s: SPOT[id], price: TR.askPrice(SPOT[id], p.item, now), item: p.item }); return out; }
+  function racers() { const out = []; for (const p of POSTS) if (p.racers && !p.taken && p.until > t()) for (const r of p.racers) if (!r.arrivedAt || t() - r.arrivedAt < 10) out.push(r); return out; }
+  function badge() { const em = fb.querySelector('em'); em.hidden = !unread; em.textContent = unread; }
+  function addPost() {
+    const p = TR.makePost(SPOTS, t(), rnd); POSTS.unshift(p); if (POSTS.length > 12) POSTS.pop();
+    p.racers = [];
+    if (p.kind === 'special') {
+      G = G || buildGraph(W);
+      const sp = SPOT[p.spot], pool = W.LANDMARKS.filter(l => l.kind === 'safe' && l.crew !== sp.who && l.crew !== 'jessie');
+      const n = 1 + (rnd() < 0.45 ? 1 : 0);
+      for (let k = 0; k < n && pool.length; k++) {
+        const l = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+        p.racers.push(makeRunner(l.crew, route(G, l.stop.x, l.stop.z, sp.x, sp.z), 10 + rnd() * 5));
+      }
+      if (p.racers.length) p.text += ' First come first serve.';
+    }
+    if (open !== 'feed') { unread++; badge(); }
+    toast.innerHTML = `<div>${avatar(p)}<span><b style="color:#1d4ed8">${p.who.replace("'s place", '')}</b> ${p.text}</span></div>`; toast.className = ''; toastT = 6;
+    beep(990, .07, 'sine', .05); setTimeout(() => beep(1320, .09, 'sine', .05), 90);
+  }
 
   function update(dt, frame) {
-    TR.tick(SPOTS, dt);
+    TR.tick(SPOTS, dt, t());
+    if (S.mode === 'drive') { nextPost -= dt; if (nextPost <= 0) { nextPost = 55 + rnd() * 50; addPost(); } }
+    stepRacers(dt);
+    if (toastT > 0) { toastT -= dt; if (toastT <= 0) toast.className = 'off'; }
+    if (target && near && near.id === target.id && Math.abs(getT().v) < 2.5) target = null;
     if (open) { refreshT += dt; if (refreshT > 1) { refreshT = 0; const sc = box.scrollTop; render(); box.scrollTop = sc; } }
     if (frame % 6) return;
     const T = getT(); let best = null, bd = 16;
@@ -128,5 +230,5 @@ export function initTrade(ctx) {
     if (open && open !== 'trunk' && (!near || near.id !== open)) close();
   }
   function wallet() { return `ON YOU ${Math.round(S.kdu)} KDU · STASH ${Math.round(S.stash)}`; }
-  return { SPOTS, SPOT, NB_BY_GATE, update, show, close, wallet, isOpen: () => !!open };
+  return { SPOTS, SPOT, NB_BY_GATE, POSTS, update, show, close, wallet, addPost, racers, sources, target: () => target, isOpen: () => !!open };
 }

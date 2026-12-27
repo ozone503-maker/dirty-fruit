@@ -8,25 +8,16 @@ Game loop: load 12 jars at FlashTown on Punahele Street, pick up fruit at an Ede
 
 ## Crew and safe houses
 
-Fifteen players, each with a car, a plot behind their driveway and an operation (see trade.js OPS):
+24 players, each with a car, a house behind their driveway and an operation (trade.js OPS). Houses sit on Eden Roc's numbered roads (bosses.js ROAD_NUMBERS):
 
-- Jessie (Ozone): FlashTown, Fruity Puppy kitchen
-- Ryan: Jungle King Drive, Rooster Island grow
-- Dirty Blakk: Waimaka O Pele Road, Kudoken swap yard
-- Jeff: Ohia-Lani Road, avocado and apple grow
-- Dia: Kaleponi Road, botanical garden
-- Maxwell Edison: Ala Road, butter import shed
-- Vidu: Kahikopele Street, desert patch grow
-- ShockBot: Makoa Street, parts shop
-- Tank: Omeka Road, scrap yard
-- Buff Bro: Kokokahi Street, protein farm
-- Erv: Apuakehau Road, Thorny Toad works
-- Ipo: Palainui Avenue, Fruity Puppy lab
-- Mystery Drone Pilot: Pikake Street, drone hangar
-- Monkey Jockey: Menpachi Street, banana and ulu grow
-- Fonk: Pilo Street, coconut press (no fighter art yet, shows his initial)
+- Road 17 Punahele: Jessie (FlashTown farm), Ipo (Fruity Puppy kitchen, next door), Ryan (Rooster Island, across the street, ice cream beans), Erv (Thorny Toad works)
+- Road 1 Maile: Tank · 2 Nene: Dave · 3 Akala: Vidu · 4 Moano: Skippy · 5 Amakihi: Buff Bro (gym, tires) · 7 Kolea: Dinny · 8 Ahi: Maxwell Edison
+- 9 Maliekai: Spaghetti Nonna · 11 Painui: Dia · 12 Alani: Gavin · 14 Kaimana: Rich · 16 Alapua corner: ShockBot (tires, music studio)
+- 18 Ohelo: Monkey Jockey (his track is Road 17) · 19 Naia: Jeff · 20 Mahina: 4Waze · 21 Pilo: Fonk · 22 Ahiukau: Jay · 23 Kopaa: Mystery Drone Pilot
+- 24 Wailele: Dirty Blakk · 26 Punawai: Mantis, with his spaceships in the yard and the forest behind
+- Fonk has no art yet and shows his initial.
 
-Safe houses are game spots on real streets, not anyone's real address. Art in art/crew/ (512 px webp cut from the brobots-fighter cutouts; Maxwell from his stance frame, Ryan and Jeff from the redraw-v5 cutouts, the Drone Pilot from aliens-art).
+Safe houses are game spots on real streets, not anyone's real address. Art in art/crew/ (512 px webp cut from the brobots-fighter cutouts; Maxwell from his stance frame, Ryan and Jeff from the redraw-v5 cutouts, the Drone Pilot and Mantis from aliens-art, Gavin, Rich, Jay and 4Waze from humans-art; Dave, Skippy and Dinny from fish-hawaii).
 
 ## Trading
 
