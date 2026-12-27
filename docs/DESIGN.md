@@ -150,3 +150,12 @@ Slice plan addition: **Road bosses** comes after the rivals slice: boss on the r
 - **Car damage:** five hearts, knocked off by hard hits. Body work at the tire shops.
 - **Tire shops:** ShockBot on the corner of Road 16 and Buff Bro on Road 5. Swap any one tire for a new one, or put on a tire you bought and carried.
 - **Moves:** Monkey Jockey to Road 18, Jeff to Road 19, ShockBot to the corner of Road 16, Buff Bro to Road 5. Road bosses follow where people live (bosses.js).
+
+## Dialog (Dec 27, 2026)
+
+> no we man we need a SHITLOAD of dialog.
+
+- data/dialog.js holds the bank: every character has a voice (heavy pidgin for Dave, Skippy and Jay; medium local for Ryan, Ipo and the neighbors; no pidgin for Rich from Oregon; grumpy Erv; smug Dinny; villain Nonna; Fonk, the robots, the aliens, Dia, Monkey Jockey, goons and ghost jackers) plus their own lines.
+- Moments: friendly and unfriendly greetings, buying, selling, lowballing, walking away, road tax, threats, fight taunts, wins and losses, rams, rider tips, goon chatter, ghost jackers, and group posts.
+- Live now: greetings when you open a deal, a line when you buy or sell, and the openers on group posts. Tax, fight, ram, rider and ghost lines come in with those slices.
+- Grok keeps it growing with grok/sun afternoon jungle smuggler grok dialog brief.md.

@@ -210,7 +210,7 @@ export function buysNow(s, t) { const out = s.buys.slice(); if (s.want) for (con
 const OPENERS = { special: ['Selling today only', 'Gotta move this', 'Cheap cheap', 'First come first serve', 'Pau, letting go'],
   want: ['Need asap', 'Paying good', 'Anybody get', 'Looking for', 'Will pay cash KDU'] };
 const a = n => (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n;
-export function makePost(spots, t, r) {
+export function makePost(spots, t, r, opener) {
   const pick = a => a[Math.floor(r() * a.length)];
   const kind = r() < 0.55 ? 'special' : 'want';
   const dur = 120 + Math.floor(r() * 180);
@@ -228,14 +228,14 @@ export function makePost(spots, t, r) {
     const mult = 0.45 + r() * 0.2; s.special = s.special || {}; s.special[id] = { mult, until: t + dur };
     s.stock[id] = Math.max(s.stock[id], Math.ceil(stockMax(s, id) * 0.8));
     return { kind, spot: s.id, who: s.name, whoId: s.who, item: id, price: askPrice(s, id, t), at: t, until: t + dur,
-      text: `${pick(OPENERS.special)}: ${ITEM[id].name.toLowerCase()} ${askPrice(s, id, t)} ${per(id)} at ${s.kind === 'crew' ? s.name + "'s" : s.name.replace("'s place", "'s")}.` };
+      text: `${(opener && opener(s.who, 'special')) || pick(OPENERS.special)}: ${ITEM[id].name.toLowerCase()} ${askPrice(s, id, t)} ${per(id)} at ${s.kind === 'crew' ? s.name + "'s" : s.name.replace("'s place", "'s")}.` };
   }
   const sold = ITEMS.filter(i => spots.filter(x => x.sells.includes(i.id)).length >= 2);
   const id = pick(sold).id, cand = spots.filter(x => x.kind !== 'stand' && !x.sells.includes(id) && !x.core); const s = pick(cand);
   const mult = 1.5 + r() * 0.6; s.want = s.want || {}; s.want[id] = { mult, until: t + dur };
   return { kind, spot: s.id, who: s.name, whoId: s.who, item: id, price: bidPrice(s, id, t), at: t, until: t + dur,
     sources: spots.filter(x => x.sells.includes(id) && x.stock[id] > 0).sort(() => r() - 0.5).slice(0, 3).map(x => x.id),
-    text: `${pick(OPENERS.want)} ${ITEM[id].name.toLowerCase()}. I pay ${bidPrice(s, id, t)} KDU ${ITEM[id].unit === 'lb' ? 'a lb' : 'each'} at ${s.kind === 'crew' ? s.name + "'s" : s.name.replace("'s place", "'s")}.` };
+    text: `${(opener && opener(s.who, 'want')) || pick(OPENERS.want)} ${ITEM[id].name.toLowerCase()}. I pay ${bidPrice(s, id, t)} KDU ${ITEM[id].unit === 'lb' ? 'a lb' : 'each'} at ${s.kind === 'crew' ? s.name + "'s" : s.name.replace("'s place", "'s")}.` };
 }
 
 // Dia's fortune: real tips from the live market. Where your trunk sells best, and the cheapest buy of something in demand.

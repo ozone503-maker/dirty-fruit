@@ -48,7 +48,12 @@ Views: CHASE (default), HOOD, TOP. Bright daylight by default; the RAIN button t
 - index.html: page, HUD, title screen (the live scene shows behind the title)
 - game.js: three.js scene, truck, cockpit, controls, jobs
 - trade.js: goods, crew operations, trading spots, moving prices (no DOM)
-- tradeui.js: DEAL panel, POP THE TRUNK, FlashTown stash
+- tradeui.js: DEAL panel, POP THE TRUNK, FlashTown stash, the Eden Roc group
+- rivals.js: road graph and crew racing you to a deal
+- bosses.js: Road 1 to 26 numbers, road bosses, vehicles
+- models.js and models/: drop-in .glb models
+- data/dialog.js: the dialog bank
+- grok/, muse/: briefs for Grok and Muse
 - docs/DESIGN.md: the game design in Jessie's words and the slice plan
 - world.js: roads, elevation, terrain, jungle placement, truck physics (no DOM, runs in Node for tests)
 - data.js: packed road and elevation data

@@ -1,5 +1,6 @@
 // Jungle Smuggler trade screens: deal panel at any trading spot, pop the trunk, stash at FlashTown.
 import * as TR from './trade.js';
+import { say } from './data/dialog.js';
 import { buildGraph, route, makeRunner, stepRunner } from './rivals.js';
 
 const $ = id => document.getElementById(id);
@@ -48,6 +49,7 @@ const CSS = `
 .post .tag{display:inline-block;font-size:9px;font-weight:900;letter-spacing:.12em;border-radius:4px;padding:1px 5px;margin-right:4px;color:#fff}
 .post button{border:0;border-radius:8px;background:#1877f2;color:#fff;font-weight:900;font-size:12px;padding:8px 10px;flex:none}
 .post.old{opacity:.45}
+.said{font-size:14px;font-weight:700;color:#fde68a;margin:2px 2px 8px;font-style:italic}
 .icard .hot{font-size:9px;font-weight:900;letter-spacing:.1em;color:#fff;background:#dc2626;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 #tradeMsg{min-height:16px;font-size:12px;font-weight:800;color:#fca5a5;margin:4px 2px}
 `;
@@ -128,7 +130,7 @@ export function initTrade(ctx) {
       const buys = TR.buysNow(s, now).map(i => card(i, { hot: hotW(i), price: TR.bidPrice(s, i, now), prev: TR.bidPrice(s, i, now - 20), qty: 'you have ' + TR.qtyTxt(i, S.trunk[i] || 0).replace('× ', ''),
         acts: `<button class="sell" data-a="sell" data-i="${i}" ${S.trunk[i] ? '' : 'disabled'}>SELL 1</button><button class="sell" data-a="sellall" data-i="${i}" ${S.trunk[i] ? '' : 'disabled'}>ALL</button>` })).join('');
       box.innerHTML = `<div class="top">${face(s)}<div class="who"><b>${s.name}</b><span>${s.op}</span></div><button class="x" data-a="close">CLOSE</button></div>
-        ${moneyRow()}<div id="tradeMsg">${msg}</div>
+        ${said ? `<div class="said">"${said}"</div>` : ''}${moneyRow()}<div id="tradeMsg">${msg}</div>
         ${s.link ? `<h3>NEXT DOOR</h3><div class="stash"><button data-a="link">${s.link.label}</button></div>` : ''}
         ${s.fortune ? `<h3>FORTUNE</h3><div class="stash"><button data-a="fortune">READ MY CARDS 10 KDU</button></div>${fortuneText ? `<div class="empty" style="color:#e9d5ff;font-size:13px;line-height:1.35">${fortuneText}</div>` : ''}` : ''}
         ${s.paint ? `<h3>PAINT SHOP · 40 KDU</h3><div class="stash">${PAINTS.map(([n, c]) => `<button data-a="paint" data-c="${c}" style="background:${c};color:#111;border-color:#fff">${n}</button>`).join('')}</div>` : ''}
@@ -144,9 +146,9 @@ export function initTrade(ctx) {
     const a = b.dataset.a, i = b.dataset.i, s = SPOT[open]; msg = '';
     if (a === 'close') return close();
     if (a === 'go') { const p = POSTS[+b.dataset.k]; target = SPOT[p.spot]; ipo(`${target.name.replace("'s place", "'s")} stay on your map now. Go get um before da post pau.`); close(); return; }
-    if (a === 'buy') { const r = TR.buy(S, s, i, t()); if (r) msg = r; else { beep(880, .06, 'triangle', .05); for (const p of POSTS) if (p.kind === 'special' && p.spot === s.id && p.item === i && !p.taken) { p.taken = 'you'; p.racers = []; } } }
-    if (a === 'sell') { const r = TR.sell(S, s, i, t()); if (r) msg = r; else beep(1320, .06, 'triangle', .05); }
-    if (a === 'sellall') { let k = 0; while (S.trunk[i] > 0 && !TR.sell(S, s, i, t())) k++; if (k) beep(1320, .1, 'triangle', .06); }
+    if (a === 'buy') { const r = TR.buy(S, s, i, t()); if (r) msg = r; else { beep(880, .06, 'triangle', .05); said = say(s.who || 'neighbor', 'buy', rnd); for (const p of POSTS) if (p.kind === 'special' && p.spot === s.id && p.item === i && !p.taken) { p.taken = 'you'; p.racers = []; } } }
+    if (a === 'sell') { const r = TR.sell(S, s, i, t()); if (r) msg = r; else { beep(1320, .06, 'triangle', .05); said = say(s.who || 'neighbor', 'sell', rnd); } }
+    if (a === 'sellall') { let k = 0; while (S.trunk[i] > 0 && !TR.sell(S, s, i, t())) k++; if (k) { beep(1320, .1, 'triangle', .06); said = say(s.who || 'neighbor', 'sell', rnd); } }
     if (a === 'link') { window.open(s.link.url, '_blank'); return; }
     if (a === 'fortune') { if (S.kdu < 10) msg = 'Not enough KDU on you'; else { S.kdu -= 10; fortuneText = TR.fortune(SPOTS, S, t(), rnd).join('<br>'); ipo('Dia shuffle da cards an look at you funny.'); } }
     if (a === 'paint') { if (S.kdu < 40) msg = 'Not enough KDU on you'; else { S.kdu -= 40; S.paint = b.dataset.c; setPaint && setPaint(S.paint); ipo('Vidu wen paint da truck. Looking sharp, brah.'); } }
@@ -159,13 +161,13 @@ export function initTrade(ctx) {
     S.walletPulse = .3; persist(); render();
   });
   const PAINTS = [['RUST', '#ffffff'], ['RED', '#e0605a'], ['OHIA', '#7fbf6a'], ['SKY', '#7fb6e8'], ['GOLD', '#f2cf63'], ['PINK', '#f49ac8'], ['BLACK', '#5a5a5a']];
-  let fortuneText = '';
+  let fortuneText = '', said = '';
   const TIRE_N = ['FRONT L', 'FRONT R', 'BACK L', 'BACK R'];
   const tireHearts = h => { const n = Math.ceil(h / 25); return n <= 1 ? n + '💔' : n + '❤️'; };
   const carHearts = () => { let o = ''; for (let k = 0; k < 5; k++) o += S.car > k * 20 ? '❤️' : '🤍'; return o; };
   function bodyCost() { return Math.max(0, Math.ceil((100 - S.car) * 0.8)); }
   function persist() { S.spotStock = Object.fromEntries(SPOTS.map(s => [s.id, s.stock])); save(); }
-  function show(id) { open = id; msg = ''; fortuneText = ''; sheet.hidden = false; render(); }
+  function show(id) { open = id; msg = ''; fortuneText = ''; said = SPOT[id] ? say(SPOT[id].who || 'neighbor', 'hi', rnd) : ''; sheet.hidden = false; render(); }
   function close() { open = null; sheet.hidden = true; }
   deal.onclick = e => { e.stopPropagation(); if (near) show(near.id); };
   tb.onclick = e => { e.stopPropagation(); open === 'trunk' ? close() : show('trunk'); };
@@ -196,7 +198,7 @@ export function initTrade(ctx) {
   function racers() { const out = []; for (const p of POSTS) if (p.racers && !p.taken && p.until > t()) for (const r of p.racers) if (!r.arrivedAt || t() - r.arrivedAt < 10) out.push(r); return out; }
   function badge() { const em = fb.querySelector('em'); em.hidden = !unread; em.textContent = unread; }
   function addPost() {
-    const p = TR.makePost(SPOTS, t(), rnd); POSTS.unshift(p); if (POSTS.length > 12) POSTS.pop();
+    const p = TR.makePost(SPOTS, t(), rnd, (who, k) => say(who || 'neighbor', k, rnd)); POSTS.unshift(p); if (POSTS.length > 12) POSTS.pop();
     p.racers = [];
     if (p.kind === 'special') {
       G = G || buildGraph(W);
