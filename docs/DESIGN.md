@@ -16,7 +16,7 @@
 ## What that means for the build
 
 - **World:** Eden Roc roads built from his own roadside photos: mowed grass shoulder with dirt ruts, ginger, uluhe and ohia walls, power lines, lots of abandoned cars. Every driveway is a gateway with an id (W.GATES, G-001 and up) that leads onto someone's plot.
-- **Crew:** Jessie, Ryan, Dirty Blakk, Jeff, Dia, Maxwell Edison and Vidu. Each has a car, a plot of land behind a driveway, a safe house, and an operation (a grow or a processing facility).
+- **Crew:** the 15 in the roster below. Each has a car, a plot of land behind a driveway, a safe house, and an operation (a grow or a processing facility).
 - **Goods:** fruit (papaya, mountain apple, avocado, rambutan, lilikoi and more), Fruity Puppy ingredients, Thorny Toad ingredients, and random jungle junk (fish, parts, tools and so on). Demand for Fruity Puppy and Thorny Toad ingredients is always high.
 - **Money:** Kudokens (KDU), play money. Carry some to buy, stash the rest at your safe house so it can't be stolen.
 - **Markets:** the same good is for sale at 2 or 3 places in the neighborhood at different prices. Buy low, hold, deliver or resell high. Brokering and delivery both pay.
@@ -44,3 +44,35 @@
 - **Rams turn into fights:** when a rival crew car hits you, you get out and fight them on foot for your stuff, using the fight mechanics and 3D crew from the fighting game. Lose and you lose your cargo and the KDU you carry, maybe your truck. Win and you keep it, maybe take some of theirs.
 - **Ghosts:** random jackers patrol Eden Roc like Pac-Man ghosts. Mostly you want to stay out of their way.
 - The rivals slice (4) becomes: rival cars and ghost jackers on the roads, a ram starts a fight, the fight decides who keeps what.
+
+## The roster (Dec 27, 2026)
+
+> ok the characters will be Jessie, ryan, Vidu, Dirty Blakk, Jeff, Shockbot, Tank, Dia,  Buffbot bro, Erv, Ipo, Mystery Drone Pilot, Monkey Jockey, and Fonk.
+
+And Maxwell Edison stays in ("put him in!!!"). Fifteen players, each with a car, a plot behind a driveway, a safe house and an operation:
+
+Jessie, Ryan, Vidu, Dirty Blakk, Jeff, ShockBot, Tank, Dia, Buff Bro, Erv, Ipo, Mystery Drone Pilot, Monkey Jockey, Fonk, Maxwell Edison.
+
+## Pop the trunk (Dec 27, 2026)
+
+> then we need a "pop the trunk" feature to see what inventory people have. each potential item needs a small index card.
+> the value of things go up and down though.
+
+- **Pop the trunk:** open your own trunk any time, and another player's trunk when you meet, deal or win a fight, to see what they carry.
+- **Index cards:** every item in the game has a small card: picture, name, what it is, and its price in KDU right now.
+- **Moving prices:** values go up and down over time and from place to place, so the same papaya is cheap one hour and dear the next.
+
+## Where the fight and the 3D crew come from
+
+- **Fight code and rigged 3D:** ozone503-maker/brobots-space-academy, branch fight3d-v1, folder fight3d/ (three.js fighter: combat state machine, moves, CPU, input) plus fighter-art/ryan3d/ryan.glb (rigged 3D Ryan) and fighter-art/rig/ frame sets for Jessie (ozone), Ryan, Jeff, Ipo, Erv, Tank, ShockBot, Buff Bro and Monkey Jockey. Read only; that repo's main auto-deploys brobots.space and is never touched.
+- **The rest of the crew art:** ozone503-maker/brobots-fighter, branch fight3d-v1, sheets/ frame sets for Dia, Dirty Blakk, Vidu, Maxwell, Mystery Drone Pilot (pilot) and the others. Fonk has no fighter art yet.
+- Copies go into dirty-fruit; nothing is pushed back to either fighter repo.
+
+## Slice plan (updated)
+
+1. **Trade loop:** 15 crew plots behind driveways, goods with moving prices that differ by place, buy and sell at gates, carried vs stashed KDU, pop the trunk with item index cards.
+2. **The feed:** neighborhood group posts that spawn specials and wants.
+3. **Cameras:** front, left, right and rear added to the cycle.
+4. **Rivals and ghosts:** crew cars and Pac-Man style ghost jackers on the roads; a ram starts an on-foot fight using the fighter code; lose and you lose your cargo, carried KDU, maybe your truck.
+5. **Riders:** characters to pick up who know a guy.
+6. **Operations:** each grow or processing op turns raw goods into Fruity Puppy and Thorny Toad products over time.
