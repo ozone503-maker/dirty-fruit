@@ -239,13 +239,31 @@ roads.forEach((r, ri) => {
         const q = roadAt(x, z);
         const mo = r.w / 2 + 1.4, rx = a.x + tx * acc - tz * side * mo, rz = a.z + tz * acc + tx * side * mo;
         if (far && (!q.seg || q.edge > 9)) HOUSES.push({ x, z, face: Math.atan2(tz * side, -tx * side), w: 7 + 3 * hash2(k, ri), d: 8 + 4 * hash2(ri, k + 7), roof: Math.floor(h * 100) % 4, tank: hash2(k + 3, ri) < 0.85,
-          rx, rz, rh: Math.atan2(tx, tz), side, truck: hash2(ri + 5, k + 9) < 0.5, fence: hash2(k + 21, ri + 4) < 0.6 });
+          rx, rz, rh: Math.atan2(tx, tz), side, road: r.name || 'Eden Roc lane', truck: hash2(ri + 5, k + 9) < 0.5, fence: hash2(k + 21, ri + 4) < 0.6 });
       }
       acc += 55 + 30 * hash2(ri + 11, Math.round(acc));
     }
     acc -= L;
   }
 });
+// Every driveway is a gateway: a chain-link gate a few meters in from the road, with its own id so it can lead somewhere later.
+export const GATES = HOUSES.map((h, n) => {
+  let nx = h.x - h.rx, nz = h.z - h.rz; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
+  h.nx = nx; h.nz = nz; h.gx = h.rx + nx * 5.2; h.gz = h.rz + nz * 5.2;
+  h.gid = 'G-' + String(n + 1).padStart(3, '0'); h.gtype = hash2(n + 61, 7) < 0.5 ? 'green' : 'steel';
+  return { id: h.gid, x: h.gx, z: h.gz, mx: h.rx, mz: h.rz, nx, nz, road: h.road, house: n, type: h.gtype };
+});
+// shoulder: mowed grass with dirt tire ruts before the ginger, uluhe and ohia start (wider on the big roads)
+export const shoulderW = s => !s ? 4.2 : (s.type === 'P' || s.type === 'T') ? 6 : s.paved ? 4.8 : 4.2;
+const segDist = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; let t = ((x - ax) * dx + (z - az) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(ax + dx * t - x, az + dz * t - z); };
+export function drivewayDist(x, z) {
+  let best = 99; const i = Math.floor(x / CELL), j = Math.floor(z / CELL);
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    const l = HG.get(gkey(i + a, j + b)); if (!l) continue;
+    for (const n of l) { const h = HOUSES[n]; const d = segDist(x, z, h.rx - h.nx * 2, h.rz - h.nz * 2, h.gx + h.nx * 3, h.gz + h.nz * 3); if (d < best) best = d; }
+  }
+  return best;
+}
 const HG = new Map();
 HOUSES.forEach((h, n) => { const k = gkey(Math.floor(h.x / CELL), Math.floor(h.z / CELL)); let l = HG.get(k); if (!l) HG.set(k, l = []); l.push(n); });
 export function clearingAt(x, z) { // 0 jungle .. 1 mowed yard
@@ -256,6 +274,7 @@ export function clearingAt(x, z) { // 0 jungle .. 1 mowed yard
     for (const n of l) { const h = HOUSES[n], d = Math.hypot(h.x - x, h.z - z); c = Math.max(c, 1 - smoothstep(12, 20, d)); }
   }
   for (const l of LANDMARKS) { const d = Math.hypot(l.x - x, l.z - z), R = l.kind === 'stand' ? 9 : 30; c = Math.max(c, 1 - smoothstep(R, R + 10, d)); }
+  if (c < 1) c = Math.max(c, 1 - smoothstep(2.6, 4.2, drivewayDist(x, z)));
   return c;
 }
 
@@ -284,8 +303,14 @@ export function* buildWindow(cx, cz, quality = 1) {
       const shade = smoothstep(9, 26, e) * (1 - clear) * (0.55 + 0.45 * noise(x / 18 + 2, z / 18 + 6));
       R *= 1 - 0.66 * shade; G *= 1 - 0.52 * shade; B *= 1 - 0.62 * shade;
       R = lerp(R, 0.86, clear * 0.8); G = lerp(G, 1.12, clear * 0.8); B = lerp(B, 0.7, clear * 0.8);
-      spl[k] = (1 - smoothstep(0.5, 4.5, e)) * (info.paved ? 0.55 : 1); // gravel shoulder
-      jng[k] = (1 - clear) * (0.75 + 0.25 * smoothstep(2, 12, e)); // mossy lava jungle floor
+      // his roads: a mowed grass shoulder with dirt tire ruts, then the jungle
+      const SHW = info.type === 'P' || info.type === 'T' ? 6 : info.paved ? 4.8 : 4.2;
+      const sh = smoothstep(0.3, 1.1, e) * (1 - smoothstep(SHW - 0.6, SHW + 1.4, e));
+      R = lerp(R, 0.9, sh * 0.85); G = lerp(G, 1.14, sh * 0.85); B = lerp(B, 0.66, sh * 0.85);
+      const dirt = sh * smoothstep(0.56, 0.72, noise(x / 5 + 11, z / 5 - 4));
+      R = lerp(R, 0.55, dirt * 0.8); G = lerp(G, 0.46, dirt * 0.8); B = lerp(B, 0.36, dirt * 0.8);
+      spl[k] = (1 - smoothstep(0.2, 1.0, e)) * (info.paved ? 0.55 : 1); // thin gravel lip at the edge
+      jng[k] = (1 - clear) * (1 - sh) * (0.75 + 0.25 * smoothstep(2, 12, e)); // mossy lava jungle floor
       col[k * 3] = R; col[k * 3 + 1] = G; col[k * 3 + 2] = B;
     }
     if (r % 20 === 19) yield 0.4 * r / n;
@@ -357,7 +382,7 @@ export function* buildWindow(cx, cz, quality = 1) {
       const x = (i + 0.15 + 0.7 * hash2(i, j + 99)) * cellSz, z = (j + 0.15 + 0.7 * hash2(i + 99, j)) * cellSz;
       if ((x - cx) ** 2 + (z - cz) ** 2 > R2) continue;
       const q = roadAt(x, z), e = q.seg ? q.edge : 99;
-      if (e < 1.5) continue;
+      if (e < shoulderW(q.seg) + 0.5) continue;
       const cl = clearingAt(x, z);
       const dens = 0.55 + 0.45 * noise(x / 210 + 3, z / 210 - 8), h = hash2(i * 7 + 1, j * 13 + 5), s = 0.75 + 0.5 * hash2(i + 5, j + 17);
       const y = surface(x, z, null) - (e < 6 ? 0.45 : 0), rot = hash2(i + 3, j + 1) * 6.283;
@@ -367,7 +392,7 @@ export function* buildWindow(cx, cz, quality = 1) {
         else if (h < 0.26) P.bush.push(x, y, z, s * 1.2, rot);
         continue;
       }
-      if (e < 3.5) { if (h < 0.4) P.bush.push(x, y, z, s * 0.8, rot); else if (h < 0.85) P.gfern.push(x, y, z, s, rot); continue; }
+      if (e < shoulderW(q.seg) + 2.5) { if (h < 0.4) P.bush.push(x, y, z, s * 0.8, rot); else if (h < 0.85) P.gfern.push(x, y, z, s, rot); continue; }
       // Puna lanes run between walls of ohia: trees crowd the first few meters past the shoulder
       if (e < 10 && h < 0.5) { P.ohia.push(x, y, z, s * (0.85 + 0.3 * dens), rot); obst.push(x, z, 0.45 * s); continue; }
       if (h < 0.34 * dens) { P.ohia.push(x, y, z, s, rot); obst.push(x, z, 0.45 * s); }
@@ -401,9 +426,10 @@ export function* buildWindow(cx, cz, quality = 1) {
         for (const sd of [-1, 1]) {
           const hh = hash2(Math.round(px * 3) + sd * 7, Math.round(pz * 3));
           if (hh < 0.18) continue;
-          const off = r.w / 2 + 0.6 + 2.8 * hash2(Math.round(pz * 5), Math.round(px * 5) + sd), x = px - tz * sd * off, z = pz + tx * sd * off;
+          const off = r.w / 2 + shoulderW(r) - 0.5 + 1.4 * hash2(Math.round(pz * 5), Math.round(px * 5) + sd), x = px - tz * sd * off, z = pz + tx * sd * off; // grass where the mowing stops
           const clg = clearingAt(x, z); if ((clg > 0.6 && hh < 0.6) || (clg < 0.3 && hh < 0.7)) continue; // the uluhe bank covers the jungle side
           const q = roadAt(x, z); if (q.seg && q.edge < 0.3) continue;
+          if (drivewayDist(x, z) < 3.5) continue;
           P.grass.push(x, surface(x, z, null) - 0.2, z, 0.7 + 0.6 * hh, hh * 40);
         }
       }
@@ -413,15 +439,14 @@ export function* buildWindow(cx, cz, quality = 1) {
   // Roadside jungle from real Big Island photos (art/photo/CREDITS.md): uluhe cutouts at the shoulder, photo walls of uluhe,
   // hapuu and ginger along Volcano roads behind them, ohia forest behind that, hapuu, ginger and taro cutouts mixed in.
   // Loulu and lava rock are still the Monkey Jockey art.
-  const SP = { fern: [], hapuu: [], loulu: [], ginger: [], taro: [], rock: [] }, WALL = { near: [], far: [] };
+  const SP = { fern: [], hapuu: [], loulu: [], ginger: [], taro: [], rock: [] }, WALL = { near: [], far: [] }, WRECK = [], POLES = [];
   const SR = quality < 1 ? 210 : 260, SR2 = SR * SR, fstep = quality > 1 ? 1.5 : quality < 1 ? 2.2 : 1.8;
   const freeAt = (x, z, m) => { const q = roadAt(x, z); return !q.seg || q.edge > m; };
-  // each house gets a driveway cut through the roadside jungle at its mailbox, so the yard and the parked truck show
-  const GAPS = HOUSES.filter(h => (h.rx - cx) ** 2 + (h.rz - cz) ** 2 < (SR + 60) ** 2);
-  const inGap = (x, z, r) => GAPS.some(h => (h.rx - x) ** 2 + (h.rz - z) ** 2 < r * r);
+  // every driveway mouth stays open: no jungle, wrecks or poles in the turn-in
+  const inGap = (x, z, r) => drivewayDist(x, z) < r;
   roads.forEach((r, ri) => {
     let acc = 0, idx = 0;
-    const hw = r.w / 2, big = r.type === 'P' || r.type === 'T';
+    const hw = r.w / 2, big = r.type === 'P' || r.type === 'T', SH = shoulderW(r);
     for (let k = 0; k < r.pts.length - 1; k++) {
       const a = r.pts[k], b = r.pts[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / L, tz = (b.z - a.z) / L;
       for (let d = acc; d < L; d += fstep, idx++) {
@@ -431,43 +456,64 @@ export function* buildWindow(cx, cz, quality = 1) {
           const h1 = hash2(Math.round(px * 7) + sd * 13 + ri, Math.round(pz * 7) - sd * 5), h2 = hash2(Math.round(pz * 11) + 3, Math.round(px * 11) + sd * 17);
           const put = (arr, off, sc, need = 0.6) => {
             const x = px - tz * sd * off, z = pz + tx * sd * off;
-            if (clearingAt(x, z) > 0.5 || !freeAt(x, z, need) || inGap(x, z, 5 + sc * 0.3)) return false;
+            if (clearingAt(x, z) > 0.5 || !freeAt(x, z, need) || inGap(x, z, 3.5)) return false;
             arr.push(x, surface(x, z, null) - 0.15, z, sc, h2 < 0.5 ? -1 : 1); return true;
           };
-          // uluhe bank, a couple of meters tall, right off the shoulder (wider set back on the highway)
-          put(SP.fern, hw + (big ? 3 : 1.1) + 1.6 * h1, 2.8 + 1.8 * h2);
-          if (h2 > 0.3) put(SP.fern, hw + (big ? 5 : 3.0) + 2.2 * h1, 3.6 + 2.2 * h1, 1.5);
-          // tall layer every few meters
+          // the jungle starts where the mowed shoulder ends: uluhe and ginger at the line, tree ferns and loulu behind
+          put(SP.fern, hw + SH - 0.2 + 1.4 * h1, 2.6 + 1.6 * h2, SH - 0.8);
+          if (h2 > 0.45) put(SP.fern, hw + SH + 1.8 + 2.2 * h1, 3.4 + 2 * h1, SH);
           if (idx % 2 === 0 || h1 > 0.7) {
-            const off = hw + (big ? 6 : 3.6) + 5 * h2, t = h1;
-            if (t < 0.42) put(t < 0.21 ? SP.hapuu : SP.hapuu, off, 6 + 4 * h2, 2);
-            else if (t < 0.52) put(SP.loulu, off + 2, 10 + 5 * h2, 2);
-            else if (t < 0.6) put(SP.hapuu, off + 3, 6 + 3 * h2, 2.5);
-            else if (t < 0.66) put(SP.hapuu, off + 1, 5 + 3 * h2, 2);
+            const off = hw + SH + 2.5 + 5 * h2, t = h1;
+            if (t < 0.42) put(SP.hapuu, off, 6 + 4 * h2, SH);
+            else if (t < 0.5) put(SP.loulu, off + 2, 10 + 5 * h2, SH);
+            else if (t < 0.6) put(SP.hapuu, off + 3, 6 + 3 * h2, SH);
           }
-          // low color in front of the bank
           if (idx % 3 === 1) {
-            const t = hash2(idx * 3 + sd, ri * 7 + 1), off = hw + 0.7 + 1.2 * h2;
-            if (t < 0.12) put(SP.ginger, off, 1.4 + 0.8 * h1);
-            else if (t < 0.2) put(SP.ginger, off, 1.3 + 0.7 * h1);
-            else if (t < 0.36) put(SP.taro, off, 1.3 + 0.9 * h1);
-            else if (t < 0.48) put(SP.rock, off + 0.4, 0.9 + 0.7 * h1);
+            const t = hash2(idx * 3 + sd, ri * 7 + 1), off = hw + SH - 0.6 + 1.0 * h2;
+            if (t < 0.28) put(SP.ginger, off, 1.4 + 0.8 * h1, SH - 1.2);
+            else if (t < 0.36) put(SP.taro, off, 1.3 + 0.9 * h1, SH - 1.2);
+            else if (t < 0.44) put(SP.rock, off - 0.6, 0.8 + 0.6 * h1, SH - 1.8);
           }
-          // real photo walls, parallel to the lane: an uluhe bank right behind the ferns, ohia forest behind that
+          // his roadside photos, as walls parallel to the lane: ginger and uluhe banks right where the mowing stops, ohia stands behind
           const wall = (arr, off, wd, every, sink, need, yaw) => {
             if (idx % every !== 0) return;
             const x = px - tz * sd * off, z = pz + tx * sd * off, ex = tx * wd * 0.42, ez = tz * wd * 0.42;
-            if (clearingAt(x, z) > 0.4 || !freeAt(x, z, need) || !freeAt(x + ex, z + ez, need * 0.6) || !freeAt(x - ex, z - ez, need * 0.6) || inGap(x, z, 9) || inGap(x + ex, z + ez, 6) || inGap(x - ex, z - ez, 6)) return;
+            if (clearingAt(x, z) > 0.4 || !freeAt(x, z, need) || !freeAt(x + ex, z + ez, need * 0.6) || !freeAt(x - ex, z - ez, need * 0.6) || inGap(x, z, 6) || inGap(x + ex, z + ez, 4) || inGap(x - ex, z - ez, 4)) return;
             const v = hash2(Math.round(px * 3) + sd * 31 + ri, Math.round(pz * 3) + 77);
             // sawtooth: each panel turns a little toward one direction of travel so it never sits edge-on
             arr.push(x, terrainY(x, z) - sink, z, Math.atan2(-tz, tx) + sd * yaw * ((idx / every) % 2 ? 1 : -1), wd * (0.92 + 0.16 * h1), v, h2 < 0.5 ? -1 : 1);
           };
-          wall(WALL.near, hw + (big ? 4.2 : 2.4) + 0.8 * h1, 6.5, Math.max(1, Math.round(4.2 / fstep)), 0.35, 1.2, 0.32);
-          wall(WALL.far, hw + (big ? 10 : 7) + 2.5 * h2, 13, Math.max(1, Math.round(8.5 / fstep)), 0.9, 3, 0.42);
+          wall(WALL.near, hw + SH + 0.5 + 0.8 * h1, 6.5, Math.max(1, Math.round(4.2 / fstep)), 0.3, SH - 0.2, 0.3);
+          wall(WALL.far, hw + SH + 5.5 + 2.5 * h2, 13, Math.max(1, Math.round(8.5 / fstep)), 0.9, SH + 3, 0.42);
+          // abandoned cars on the shoulder, half swallowed by ginger and uluhe, sitting on flat tires
+          const h3 = hash2(idx * 17 + sd * 5 + 3, ri * 31 + 3);
+          if (h3 < (big ? 0.006 : 0.017)) {
+            const off = hw + SH - 1.4 + 1.4 * h1, x = px - tz * sd * off, z = pz + tx * sd * off;
+            if (clearingAt(x, z) < 0.5 && freeAt(x, z, SH - 2.2) && !inGap(x, z, 7)) {
+              WRECK.push(x, terrainY(x, z) - 0.22, z, 0.92 + 0.16 * h2, h2 < 0.5 ? -1 : 1, Math.floor(hash2(ri + 7, idx) * 7));
+              obst.push(x, z, 1.7);
+              put(SP.fern, off - 1.5, 1.5 + 0.8 * h1, SH - 2.6); put(SP.ginger, off + 1.2, 1.7 + 0.6 * h2, SH - 2.4); put(SP.fern, off + 0.4, 1.3 + 0.6 * h2, SH - 2.6);
+            }
+          }
         }
       }
       acc = (acc - L) % fstep; if (acc < 0) acc += fstep;
     }
+    // power poles down one side of every road, wires strung pole to pole
+    const ps = ri % 2 ? 1 : -1, run = []; let pacc = 20 + 20 * hash2(ri, 3);
+    for (let k = 0; k < r.pts.length - 1; k++) {
+      const a = r.pts[k], b = r.pts[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / L, tz = (b.z - a.z) / L;
+      for (; pacc < L; pacc += 42) {
+        const px = a.x + tx * pacc, pz = a.z + tz * pacc;
+        if ((px - cx) ** 2 + (pz - cz) ** 2 > (SR + 120) ** 2) { if (run.length > 4) POLES.push(run.splice(0)); else run.length = 0; continue; }
+        let off = hw + SH - 0.6, x = px - tz * ps * off, z = pz + tx * ps * off;
+        if (inGap(x, z, 3.2)) { off += 4; x = px - tz * ps * off; z = pz + tx * ps * off; }
+        if (!freeAt(x, z, 1.5)) continue;
+        run.push(x, terrainY(x, z), z, Math.atan2(tx, tz)); obst.push(x, z, 0.25);
+      }
+      pacc -= L;
+    }
+    if (run.length > 4) POLES.push(run);
   });
   // uluhe also fills the gaps between the thickets deeper in
   for (let i = Math.floor((cx - 140) / 7); i <= Math.floor((cx + 140) / 7); i++) for (let j = Math.floor((cz - 140) / 7); j <= Math.floor((cz + 140) / 7); j++) {
@@ -475,7 +521,7 @@ export function* buildWindow(cx, cz, quality = 1) {
     if (hh < 0.35 || clearingAt(x, z) > 0.45 || !freeAt(x, z, 6)) continue;
     SP.fern.push(x, surface(x, z, null) - 0.2, z, 2.4 + 1.8 * hh, hh < 0.67 ? -1 : 1);
   }
-  out.sprites = SP; out.walls = WALL;
+  out.sprites = SP; out.walls = WALL; out.wrecks = WRECK; out.poles = POLES;
   // potholes you can see: the same cells the truck drops into
   const HOLES = [], seen = new Set();
   roads.forEach(r => {

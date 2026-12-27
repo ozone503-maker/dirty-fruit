@@ -475,14 +475,47 @@ SPR.hapuu2 = new THREE.InstancedMesh(new THREE.PlaneGeometry(512 / 393 * 1.15, 1
 SPR.fern2 = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.17, 1).translate(0, 0.5, 0), spriteMat('art/photo/uluhe-b.webp'), 9000); SPR.fern2.count = 0; SPR.fern2.frustumCulled = false; scene.add(SPR.fern2);
 const ALT = { hapuu: SPR.hapuu2, fern: SPR.fern2 };
 // parked yard trucks: real photo cutouts of old pickups (art/photo/CREDITS.md), plates and badges blurred; [file, width/height, height in m]
-const CAR_FILES = [['car-ranger-side', 512 / 154, 1.75], ['car-ranger-front', 512 / 281, 1.95], ['car-chevy-flames', 512 / 202, 1.9], ['car-chevy-blue', 512 / 323, 2.0], ['car-bedford', 512 / 369, 2.05]];
+const CAR_FILES = [['car-ranger-side', 512 / 154, 1.75], ['car-ranger-front', 512 / 281, 1.95], ['car-chevy-flames', 512 / 202, 1.9], ['car-chevy-blue', 512 / 323, 2.0], ['car-bedford', 512 / 369, 2.05],
+  ['car-jeep', 293 / 181, 1.85], ['car-wreck', 512 / 371, 1.9]];
+// his yard photo: the boat on its trailer and the old ATV
+const YARD_FILES = [['yard-boat', 512 / 334, 2.6], ['yard-atv', 227 / 149, 1.25]];
+const YARD = YARD_FILES.map(([f, asp]) => { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(asp, 1).translate(0, 0.5, 0), spriteMat('art/photo/' + f + '.webp'), 200); im.count = 0; im.frustumCulled = false; scene.add(im); return im; });
+// driveway gates: two posts, a pipe frame and chain-link (green like his gated driveways, or bare steel)
+const texChain = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.strokeStyle = '#fff'; x.lineWidth = 2.2; x.beginPath();
+  for (let i = -64; i <= 64; i += 16) { x.moveTo(i, 0); x.lineTo(i + 64, 64); x.moveTo(i + 64, 0); x.lineTo(i, 64); }
+  x.stroke(); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 3); t.anisotropy = ANISO; return t;
+})();
+const gateFrameGeo = mergeGeometries([
+  ...[-2.7, 2.7].map(x => new THREE.CylinderGeometry(0.07, 0.08, 2.3, 8).translate(x, 1.0, 0)),
+  ...[0.12, 1.62].map(y => new THREE.CylinderGeometry(0.03, 0.03, 5.3, 6).rotateZ(Math.PI / 2).translate(0, y, 0)),
+  new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6).translate(0, 0.87, 0),
+]);
+const GATE = {
+  frame: new THREE.InstancedMesh(gateFrameGeo, STD({ roughness: 0.5, metalness: 0.6 }), 400),
+  mesh: new THREE.InstancedMesh(new THREE.PlaneGeometry(5.3, 1.5).translate(0, 0.87, 0), new THREE.MeshStandardMaterial({ alphaMap: texChain, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.5 }), 400),
+};
+for (const k in GATE) { GATE[k].count = 0; GATE[k].frustumCulled = false; GATE[k].castShadow = true; scene.add(GATE[k]); }
+const GATE_COLS = { green: new THREE.Color('#3d5a3a'), steel: new THREE.Color('#a8acaa') };
+// dirt tire ruts from his photos, laid along the shoulders and up every driveway
+const rutMats = ['ground-ruts-a', 'ground-ruts-b'].map(f => { const m = STD({ transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); TL.load('art/photo/' + f + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; m.map = t; m.needsUpdate = true; }); return m; });
+const RUTS = rutMats.map(m => { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m, 1500); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.renderOrder = 1; scene.add(im); return im; });
+// power poles and wires along every road
+const POLE = new THREE.InstancedMesh(mergeGeometries([new THREE.CylinderGeometry(0.11, 0.15, 9.2, 8).translate(0, 4.6, 0), new THREE.BoxGeometry(1.7, 0.1, 0.1).translate(0, 8.6, 0)]), STD({ map: texBark, color: 0x6e6256, roughness: 0.95 }), 1200);
+POLE.count = 0; POLE.frustumCulled = false; POLE.castShadow = true; scene.add(POLE);
+const wireMat = new THREE.LineBasicMaterial({ color: 0x1c1c1c });
+let WIRES = null;
 const CARS = CAR_FILES.map(([f, asp]) => { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(asp, 1).translate(0, 0.5, 0), spriteMat('art/photo/' + f + '.webp'), 300); im.count = 0; im.frustumCulled = false; scene.add(im); return im; });
 // photo walls stand parallel to the lane: near = uluhe banks off the Kilauea Iki trail, far = ohia forest on Crater Rim Drive and Volcano
+// his own Eden Roc roadside photos (art/photo, yours): [file, height/width, size, weight]
 const WALL_FILES = {
-  near: [['wall-uluhe-l', 790 / 528, 1], ['wall-uluhe-r', 760 / 515, 1], ['wall-hapuu-a', 458 / 640, 1.45], ['wall-hapuu-c', 408 / 640, 1.55], ['wall-hapuu-d', 329 / 640, 1.6], ['wall-ginger', 480 / 640, 0.75]],
-  far: [['wall-havo-l', 565 / 470, 1], ['wall-havo-r', 615 / 437, 1], ['wall-ohia', 410 / 628, 1], ['wall-hapuu-b', 395 / 640, 1.1]],
+  near: [['wall-eden-ginger-low', 313 / 768, 1.15, 3], ['wall-eden-ginger-b', 357 / 355, 1, 2], ['wall-eden-ginger', 513 / 768, 1.4, 2], ['wall-eden-uluhe', 362 / 355, 1, 2], ['wall-eden-ohia-grass', 305 / 358, 1.25, 1]],
+  far: [['wall-eden-ohia', 395 / 358, 1, 2], ['wall-eden-tallgrass', 380 / 355, 1, 1], ['wall-eden-ohia-c', 327 / 149, 0.5, 1], ['wall-eden-ginger', 513 / 768, 1.6, 1]],
 };
 const WALLS = { near: [], far: [] }, WALL_CAP = { near: 1600, far: 900 };
+const WALL_PICK = {};
+for (const k in WALL_FILES) { WALL_PICK[k] = []; WALL_FILES[k].forEach(([, , , wt], j) => { for (let n = 0; n < wt; n++) WALL_PICK[k].push(j); }); }
 for (const k in WALL_FILES) for (const [f, asp, mul] of WALL_FILES[k]) {
   const m = new THREE.MeshBasicMaterial({ color: k === 'near' ? 0xdfe6d6 : 0xc4d0bb, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
   TL.load('art/photo/' + f + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; m.map = t; m.needsUpdate = true; });
@@ -520,7 +553,7 @@ function applySprites(w) {
   for (const k in WALLS) {
     const arr = wl[k] || [], ms = WALLS[k], cnt = ms.map(() => 0);
     for (let i = 0; i < arr.length; i += 7) {
-      const vi = Math.min(ms.length - 1, Math.floor(arr[i + 5] * ms.length)), im = ms[vi];
+      const pk = WALL_PICK[k], vi = pk[Math.min(pk.length - 1, Math.floor(arr[i + 5] * pk.length))], im = ms[vi];
       if (cnt[vi] >= WALL_CAP[k]) continue;
       const wd = arr[i + 4]; _q.setFromAxisAngle(Y, arr[i + 3]); _p.set(arr[i], arr[i + 1], arr[i + 2]); _s.set(wd * arr[i + 6], wd, wd);
       im.setMatrixAt(cnt[vi]++, _m.compose(_p, _q, _s));
@@ -563,8 +596,16 @@ function applyWindow(w) {
     const tx = h.x + Math.cos(h.face) * (h.w / 2 + 3), tz = h.z - Math.sin(h.face) * (h.w / 2 + 3);
     _p.set(tx, h.y - 0.1, tz); _s.set(h.tank ? 1 : 0.001, h.tank ? 1 : 0.001, h.tank ? 1 : 0.001); HP.tank.setMatrixAt(i, _m.compose(_p, _q.identity(), _s)); HP.tank.setColorAt(i, TANK_COLS[i % 3]);
   });
-  let nf = 0, nt = 0; const nc = CARS.map(() => 0);
+  let nf = 0, nt = 0, ng = 0; const nc = CARS.map(() => 0), ny = YARD.map(() => 0), nr = RUTS.map(() => 0);
+  const rut = (j, x, z, yaw, len, wid) => { if (nr[j] >= 1500) return; _q.setFromAxisAngle(Y, yaw); _p.set(x, W.groundY(x, z) + 0.02, z); _s.set(wid, 1, len); RUTS[j].setMatrixAt(nr[j]++, _m.compose(_p, _q, _s)); };
   hs.forEach((h, i) => {
+    // the gateway: chain-link gate across the driveway, dirt ruts from the road up to it
+    if (ng < 400 && h.gx !== undefined) {
+      _q.setFromAxisAngle(Y, Math.atan2(h.nx, h.nz)); _p.set(h.gx, W.groundY(h.gx, h.gz) - 0.05, h.gz); _s.set(1, 1, 1); _m.compose(_p, _q, _s);
+      GATE.frame.setMatrixAt(ng, _m); GATE.mesh.setMatrixAt(ng, _m); GATE.frame.setColorAt(ng, GATE_COLS[h.gtype]); GATE.mesh.setColorAt(ng, GATE_COLS[h.gtype]); ng++;
+      const mx = (h.rx + h.gx) / 2 - h.nx * 1.2, mz = (h.rz + h.gz) / 2 - h.nz * 1.2;
+      rut(i % 2, mx, mz, Math.atan2(h.nx, h.nz) + Math.PI / 2, 4.2, 8.5);
+    }
     _q.setFromAxisAngle(Y, h.rh + (h.side > 0 ? -Math.PI / 2 : Math.PI / 2));
     _p.set(h.rx, h.ry - 0.05, h.rz); _s.set(1, 1, 1); HP.mail.setMatrixAt(i, _m.compose(_p, _q, _s)); HP.mail.setColorAt(i, MAIL_COLS[(i * 7) % 4]);
     if (h.fence) for (const sg of [-1, 1]) {
@@ -578,8 +619,43 @@ function applyWindow(w) {
       const ci = (i * 3 + (i >> 2)) % CARS.length, ch = CAR_FILES[ci][2], cf = (i * 0.37) % 1 < 0.5 ? -1 : 1;
       if (nc[ci] < 300) { _p.set(h.px, h.py - 0.12, h.pz); _s.set(ch * cf, ch, ch); CARS[ci].setMatrixAt(nc[ci]++, _m.compose(_p, _q.identity(), _s)); }
     }
+    // the boat on its trailer or the old ATV in some yards
+    const yr = (i * 0.731 + 0.17) % 1;
+    if (yr < 0.32) {
+      const yi = yr < 0.18 ? 0 : 1, [, , yh] = YARD_FILES[yi], o = h.w / 2 + (yi ? 4.5 : 6.5);
+      const yx = h.x + Math.cos(h.face) * o, yz = h.z - Math.sin(h.face) * o;
+      if (ny[yi] < 200) { _p.set(yx, W.groundY(yx, yz) - 0.1, yz); _s.set(yh * (yr < 0.09 || yr > 0.25 ? -1 : 1), yh, yh); YARD[yi].setMatrixAt(ny[yi]++, _m.compose(_p, _q.identity(), _s)); }
+    }
   });
+  // abandoned cars along the shoulders
+  const wr = w.wrecks || [];
+  for (let i = 0; i < wr.length; i += 6) { const ci = wr[i + 5] % CARS.length, ch = CAR_FILES[ci][2] * wr[i + 3]; if (nc[ci] >= 300) continue; _p.set(wr[i], wr[i + 1], wr[i + 2]); _s.set(ch * wr[i + 4], ch, ch); CARS[ci].setMatrixAt(nc[ci]++, _m.compose(_p, _q.identity(), _s)); }
   CARS.forEach((im, j) => { im.count = nc[j]; im.instanceMatrix.needsUpdate = true; });
+  YARD.forEach((im, j) => { im.count = ny[j]; im.instanceMatrix.needsUpdate = true; });
+  for (const k in GATE) { GATE[k].count = ng; GATE[k].instanceMatrix.needsUpdate = true; if (GATE[k].instanceColor) GATE[k].instanceColor.needsUpdate = true; }
+  // poles, wires, and ruts along the shoulder between poles
+  let np = 0; const wv = [];
+  for (const run of (w.poles || [])) {
+    for (let i = 0; i < run.length; i += 4) {
+      if (np < 1200) { _q.setFromAxisAngle(Y, run[i + 3] + Math.PI / 2); _p.set(run[i], run[i + 1] - 0.2, run[i + 2]); _s.set(1, 1, 1); POLE.setMatrixAt(np++, _m.compose(_p, _q, _s)); }
+      if (i + 4 < run.length) {
+        const ax = run[i], ay = run[i + 1] + 8.6, az = run[i + 2], bx = run[i + 4], by = run[i + 5] + 8.6, bz = run[i + 6];
+        const L = Math.hypot(bx - ax, bz - az) || 1, ox = (bz - az) / L * 0.72, oz = -(bx - ax) / L * 0.72;
+        for (const s of [-1, 1]) for (let t = 0; t < 8; t++) {
+          const t0 = t / 8, t1 = (t + 1) / 8, sag = u => 1.1 * 4 * u * (1 - u);
+          wv.push(ax + (bx - ax) * t0 + ox * s, ay + (by - ay) * t0 - sag(t0), az + (bz - az) * t0 + oz * s, ax + (bx - ax) * t1 + ox * s, ay + (by - ay) * t1 - sag(t1), az + (bz - az) * t1 + oz * s);
+        }
+        // tire ruts in the mowed shoulder below the line
+        const mx = (ax + bx) / 2, mz = (az + bz) / 2, rx = mx - ox * 2.6, rz = mz - oz * 2.6;
+        if (((i * 0.37 + run[0]) % 1 + 1) % 1 < 0.7 && W.drivewayDist(rx, rz) > 5) rut((i / 4) % 2, rx, rz, Math.atan2(bx - ax, bz - az), 20 + 8 * ((i * 0.61) % 1), 2.4);
+      }
+    }
+  }
+  POLE.count = np; POLE.instanceMatrix.needsUpdate = true;
+  if (WIRES) { scene.remove(WIRES); WIRES.geometry.dispose(); }
+  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wv, 3));
+  WIRES = new THREE.LineSegments(wg, wireMat); WIRES.frustumCulled = false; scene.add(WIRES);
+  RUTS.forEach((im, j) => { im.count = nr[j]; im.instanceMatrix.needsUpdate = true; });
   for (const k in HP) { HP[k].count = k === 'fence' ? nf : (k === 'ptruck' || k === 'ptire' || k === 'pglass') ? nt : hs.length; HP[k].instanceMatrix.needsUpdate = true; if (HP[k].instanceColor) HP[k].instanceColor.needsUpdate = true; }
   applySprites(w);
   win = w;
@@ -1100,6 +1176,7 @@ function updateCamera(dt) {
   for (const k in WALLS) for (const im of WALLS[k]) im.visible = S.cam !== 'top';
   // parked trucks: the photo cutouts on the ground cams, the boxed model from above
   for (const im of CARS) im.visible = S.cam !== 'top';
+  for (const im of YARD) im.visible = S.cam !== 'top';
   HP.ptruck.visible = HP.ptire.visible = HP.pglass.visible = S.cam === 'top';
   if (S.cam === 'hood') {
     camera.fov = 70; truck.updateMatrixWorld(true); eye.getWorldPosition(camera.position); eye.getWorldQuaternion(camera.quaternion);
@@ -1200,6 +1277,19 @@ function resetToRoad() {
 }
 $('road').onclick = e => { e.stopPropagation(); resetToRoad(); };
 function setCargoFromState() { if (!S.cargo) setCargo(null); else if (S.cargo.kind === 'jars') setCargo('jars', S.cargo.n); else setCargo('fruit', 3, S.cargo.color); }
+// Each driveway is a gateway with its own id (W.GATES). Pulling up to one announces it and fires a 'gateway' event,
+// so what's behind each gate can be wired up later.
+let gateNow = null;
+function checkGateway() {
+  if (frame % 6) return;
+  let best = null, bd = 6;
+  for (const g of W.GATES) { if (Math.abs(g.x - T.x) > bd || Math.abs(g.z - T.z) > bd) continue; const d = Math.hypot(g.x - T.x, g.z - T.z); if (d < bd) { bd = d; best = g; } }
+  if (best && best !== gateNow) {
+    gateNow = best; S.gates = S.gates || {}; S.gates[best.id] = (S.gates[best.id] || 0) + 1;
+    ipo(`Gateway ${best.id} on ${best.road}. Dis gate stay locked fo now.`);
+    window.dispatchEvent(new CustomEvent('gateway', { detail: { id: best.id, road: best.road, house: best.house } }));
+  } else if (!best) gateNow = null;
+}
 let arrive = 0;
 function handleArrival(dt) {
   const l = LMK[job.at], d = Math.hypot(T.x - l.stop.x, T.z - l.stop.z);
@@ -1269,6 +1359,7 @@ function tick(now) {
     if ((T.vis || 0) < 4 && T.v > 8) { cleanT += dt; if (cleanT > 2) { cleanT = 0; addScore(10); } }
     damage(dt);
     d = handleArrival(dt);
+    checkGateway();
     { const Bd = W.BOUNDS, m = Math.min(T.x - Bd.x0, Bd.x1 - T.x, T.z - Bd.z0, Bd.z1 - T.z); if (m < 25 && S.time - edgeT > 8) { edgeT = S.time; ipo('Dat\'s da edge of Eden Roc. Turn around, brah.'); } }
     S.shake = Math.max(0, S.shake - dt * 24); S.flash = Math.max(0, S.flash - dt); S.walletPulse = Math.max(0, S.walletPulse - dt);
     if (arrivalBanner.t > 0) arrivalBanner.t -= dt;

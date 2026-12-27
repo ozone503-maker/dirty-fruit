@@ -33,8 +33,9 @@ Views: CHASE (default), HOOD, TOP. Bright daylight by default; the RAIN button t
 
 - Ground, road and bark photo textures from Poly Haven, CC0: leafy_grass (ground), asphalt_02 (paved roads), brick_gravel (cinder lanes and shoulders), bark_brown_02 (trunks, fences). 1k jpgs in art/tex.
 - Sky lighting: Poly Haven rooitou_park HDRI (CC0), via the pmndrs drei-assets repo, art/sky_park_1k.hdr.
-- Roadside jungle is cut from real Hawaii photos (art/photo, credits in art/photo/CREDITS.md): uluhe fern cutouts at the shoulder, walls of uluhe, hapuu and kahili ginger shot along Volcano roads, ohia forest walls behind those, plus hapuu, ginger and taro cutouts. The walls stand parallel to each lane in a slight sawtooth so they never sit edge-on.
-- Parked yard trucks are real photo cutouts of five old pickups (plates and badges blurred); from the top camera they switch to simple boxes. Your own truck is painted with a real rusty white panel and tailgate from those photos.
+- Every road is built from Jessie's own Eden Roc photos (art/photo, see CREDITS.md): a mowed grass shoulder with dirt tire ruts, then walls of kahili ginger, uluhe and ohia from his shots, power poles and wires down one side, and abandoned cars half swallowed by the ginger along the shoulders.
+- Every driveway is a gateway: a chain-link gate a few meters in, a clear dirt turn-in, and an id in W.GATES (G-001 and up, with the road name). Pulling up to a gate shows its id and fires a 'gateway' event; what each one opens is still to come.
+- Yards hold real photo cutouts of old pickups, his boat on its trailer, his ATV and the Jeep. Your truck wears a real rusty paint panel and tailgate. Uluhe, hapuu, ginger and taro cutouts are free Commons photos.
 - Loulu, lava rock and the mossy lava jungle floor are still the Rainforest Run art from Monkey Jockey (art/jungle).
 - Big roads are paved asphalt; the Eden Roc lanes are dark basalt gravel (art/tex/gravel, a regrade of brick_gravel). Potholes you see are the same ones the truck drops into.
 - Ohia, albizia, banana and yard grass are leaf cards drawn in code. Sun shadows follow the truck. The render scale drops step by step if a phone can't hold about 40 fps.
