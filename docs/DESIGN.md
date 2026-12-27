@@ -159,3 +159,21 @@ Slice plan addition: **Road bosses** comes after the rivals slice: boss on the r
 - Moments: friendly and unfriendly greetings, buying, selling, lowballing, walking away, road tax, threats, fight taunts, wins and losses, rams, rider tips, goon chatter, ghost jackers, and group posts.
 - Live now: greetings when you open a deal, a line when you buy or sell, and the openers on group posts. Tax, fight, ram, rider and ghost lines come in with those slices.
 - Grok keeps it growing with grok/sun afternoon jungle smuggler grok dialog brief.md.
+
+## More jobs and links (Dec 27, 2026, his words)
+
+> flyhawaii.space
+
+Mystery Drone Pilot's property links to Fly Hawaii.
+
+> Jay can fix cars. 4waze fixes motorcycles but we never use em. Dirty Blakk sells cannabis. Maxwell Edison hmmmm
+
+> Dinny sells power stuff too. it will be an extention of his store in fishhawaii.space game. that game will launch from Skippy and Dave's properties too.
+
+> Grok does all the renders of Muses images.
+
+## Where it plays
+
+> we dont have a home for it yet so lets put it on one of the flyhawaii.space pages. make it /dirty-fruit
+
+It plays at flyhawaii.space/dirty-fruit. dirty-fruit stays the source: after changes here, run `sh scripts/copy-to-flyhawaii.sh /path/to/flyhawaii` and push flyhawaii master, which deploys.
