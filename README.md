@@ -33,8 +33,9 @@ Views: CHASE (default), HOOD, TOP. Bright daylight by default; the RAIN button t
 
 - Ground, road and bark photo textures from Poly Haven, CC0: leafy_grass (ground), asphalt_02 (paved roads), brick_gravel (cinder lanes and shoulders), bark_brown_02 (trunks, fences). 1k jpgs in art/tex.
 - Sky lighting: Poly Haven rooitou_park HDRI (CC0), via the pmndrs drei-assets repo, art/sky_park_1k.hdr.
-- Roadside jungle is cut from real Big Island photos (art/photo, credits in art/photo/CREDITS.md): uluhe fern cutouts at the shoulder (Kilauea Iki trail, CC0), uluhe bank walls behind them (Kilauea Iki trail, National Park Service, public domain) and ohia forest walls behind those (Crater Rim road and Volcano, Forest and Kim Starr, CC BY 3.0 US). The walls stand parallel to each lane in a slight sawtooth so they never sit edge-on.
-- Hapuu, loulu, palm, mossy trunk, ginger, heliconia, taro, lava rock and the mossy lava jungle floor are still the Rainforest Run art from Monkey Jockey (monkey-jockey-live, assets/art-v2/rainforest), copied to art/jungle, since no clean free photos of those turned up.
+- Roadside jungle is cut from real Hawaii photos (art/photo, credits in art/photo/CREDITS.md): uluhe fern cutouts at the shoulder, walls of uluhe, hapuu and kahili ginger shot along Volcano roads, ohia forest walls behind those, plus hapuu, ginger and taro cutouts. The walls stand parallel to each lane in a slight sawtooth so they never sit edge-on.
+- Parked yard trucks are real photo cutouts of five old pickups (plates and badges blurred); from the top camera they switch to simple boxes. Your own truck is painted with a real rusty white panel and tailgate from those photos.
+- Loulu, lava rock and the mossy lava jungle floor are still the Rainforest Run art from Monkey Jockey (art/jungle).
 - Big roads are paved asphalt; the Eden Roc lanes are dark basalt gravel (art/tex/gravel, a regrade of brick_gravel). Potholes you see are the same ones the truck drops into.
 - Ohia, albizia, banana and yard grass are leaf cards drawn in code. Sun shadows follow the truck. The render scale drops step by step if a phone can't hold about 40 fps.
 

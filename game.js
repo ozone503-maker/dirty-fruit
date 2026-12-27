@@ -438,9 +438,9 @@ Object.assign(HP, {
 for (const k in HP) { HP[k].count = 0; HP[k].frustumCulled = false; HP[k].castShadow = true; HP[k].receiveShadow = true; scene.add(HP[k]); }
 const MAIL_COLS = ['#2d2d2d', '#c9c9c4', '#2a4a7a', '#7a2a24'].map(c => new THREE.Color(c));
 // ---------- roadside jungle: real photo uluhe cutouts and photo walls (art/photo), Monkey Jockey hapuu, loulu and low plants, potholes ----------
-const SPRITE_FILES = { fern: 'art/photo/uluhe-a.webp', hapuu: 'hapuu-a', loulu: 'loulu', palm: 'palm', trunk: 'moss-trunk', ginger: 'ginger', heliconia: 'heliconia', taro: 'taro', rock: 'lava-rock' };
-const SPRITE_ASPECT = { fern: 1.1, hapuu: 1.5, loulu: 1.5, palm: 1.5, trunk: 1.5, ginger: 1, heliconia: 1, taro: 1, rock: 1 };
-const SPRITE_CAP = { fern: 9000, hapuu: 900, loulu: 300, palm: 250, trunk: 300, ginger: 400, heliconia: 300, taro: 500, rock: 400 };
+const SPRITE_FILES = { fern: 'art/photo/uluhe-a.webp', hapuu: 'art/photo/hapuu-photo.webp', loulu: 'loulu', ginger: 'art/photo/ginger-photo.webp', taro: 'art/photo/taro-photo.webp', rock: 'lava-rock' };
+const SPRITE_ASPECT = { fern: 1.1, hapuu: 393 / 512, loulu: 1.5, ginger: 188 / 512, taro: 350 / 512, rock: 1 };
+const SPRITE_CAP = { fern: 9000, hapuu: 1200, loulu: 300, ginger: 700, taro: 500, rock: 400 };
 const uTop = { value: 0 };
 function spriteMat(file, aspect) {
   const m = new THREE.MeshBasicMaterial({ color: 0xe8ecdf, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
@@ -470,17 +470,23 @@ for (const k in SPRITE_FILES) {
   im.count = 0; im.frustumCulled = false; scene.add(im); SPR[k] = im;
 }
 // hapuu-b mixes in with hapuu-a so the tree ferns don't all match
-SPR.hapuu2 = new THREE.InstancedMesh(new THREE.PlaneGeometry(1 / 1.5, 1).translate(0, 0.5, 0), spriteMat('hapuu-b'), 900); SPR.hapuu2.count = 0; SPR.hapuu2.frustumCulled = false; scene.add(SPR.hapuu2);
+SPR.hapuu2 = new THREE.InstancedMesh(new THREE.PlaneGeometry(512 / 393 * 1.15, 1.15).translate(0, 0.575, 0), spriteMat('art/photo/hapuu-photo.webp'), 1200); SPR.hapuu2.count = 0; SPR.hapuu2.frustumCulled = false; scene.add(SPR.hapuu2);
 // second uluhe photo mixes in with the first so the banks don't repeat
 SPR.fern2 = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.17, 1).translate(0, 0.5, 0), spriteMat('art/photo/uluhe-b.webp'), 9000); SPR.fern2.count = 0; SPR.fern2.frustumCulled = false; scene.add(SPR.fern2);
 const ALT = { hapuu: SPR.hapuu2, fern: SPR.fern2 };
+// parked yard trucks: real photo cutouts of old pickups (art/photo/CREDITS.md), plates and badges blurred; [file, width/height, height in m]
+const CAR_FILES = [['car-ranger-side', 512 / 154, 1.75], ['car-ranger-front', 512 / 281, 1.95], ['car-chevy-flames', 512 / 202, 1.9], ['car-chevy-blue', 512 / 323, 2.0], ['car-bedford', 512 / 369, 2.05]];
+const CARS = CAR_FILES.map(([f, asp]) => { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(asp, 1).translate(0, 0.5, 0), spriteMat('art/photo/' + f + '.webp'), 300); im.count = 0; im.frustumCulled = false; scene.add(im); return im; });
 // photo walls stand parallel to the lane: near = uluhe banks off the Kilauea Iki trail, far = ohia forest on Crater Rim Drive and Volcano
-const WALL_FILES = { near: [['wall-uluhe-l', 790 / 528], ['wall-uluhe-r', 760 / 515]], far: [['wall-havo-l', 565 / 470], ['wall-havo-r', 615 / 437], ['wall-ohia', 410 / 628]] };
+const WALL_FILES = {
+  near: [['wall-uluhe-l', 790 / 528, 1], ['wall-uluhe-r', 760 / 515, 1], ['wall-hapuu-a', 458 / 640, 1.45], ['wall-hapuu-c', 408 / 640, 1.55], ['wall-hapuu-d', 329 / 640, 1.6], ['wall-ginger', 480 / 640, 0.75]],
+  far: [['wall-havo-l', 565 / 470, 1], ['wall-havo-r', 615 / 437, 1], ['wall-ohia', 410 / 628, 1], ['wall-hapuu-b', 395 / 640, 1.1]],
+};
 const WALLS = { near: [], far: [] }, WALL_CAP = { near: 1600, far: 900 };
-for (const k in WALL_FILES) for (const [f, asp] of WALL_FILES[k]) {
+for (const k in WALL_FILES) for (const [f, asp, mul] of WALL_FILES[k]) {
   const m = new THREE.MeshBasicMaterial({ color: k === 'near' ? 0xdfe6d6 : 0xc4d0bb, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
   TL.load('art/photo/' + f + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; m.map = t; m.needsUpdate = true; });
-  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, asp).translate(0, asp / 2, 0), m, WALL_CAP[k]);
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(mul, mul * asp).translate(0, mul * asp / 2, 0), m, WALL_CAP[k]);
   im.count = 0; im.frustumCulled = false; scene.add(im); WALLS[k].push(im);
 }
 // pothole: dark wet basalt mud with a broken rim
@@ -557,7 +563,7 @@ function applyWindow(w) {
     const tx = h.x + Math.cos(h.face) * (h.w / 2 + 3), tz = h.z - Math.sin(h.face) * (h.w / 2 + 3);
     _p.set(tx, h.y - 0.1, tz); _s.set(h.tank ? 1 : 0.001, h.tank ? 1 : 0.001, h.tank ? 1 : 0.001); HP.tank.setMatrixAt(i, _m.compose(_p, _q.identity(), _s)); HP.tank.setColorAt(i, TANK_COLS[i % 3]);
   });
-  let nf = 0, nt = 0;
+  let nf = 0, nt = 0; const nc = CARS.map(() => 0);
   hs.forEach((h, i) => {
     _q.setFromAxisAngle(Y, h.rh + (h.side > 0 ? -Math.PI / 2 : Math.PI / 2));
     _p.set(h.rx, h.ry - 0.05, h.rz); _s.set(1, 1, 1); HP.mail.setMatrixAt(i, _m.compose(_p, _q, _s)); HP.mail.setColorAt(i, MAIL_COLS[(i * 7) % 4]);
@@ -569,8 +575,11 @@ function applyWindow(w) {
     if (h.truck) {
       _q.setFromAxisAngle(Y, h.face + Math.PI / 2 + ((i * 0.61) % 1 - 0.5) * 0.5); _p.set(h.px, h.py - 0.05, h.pz); _s.set(1, 1, 1); _m.compose(_p, _q, _s);
       HP.ptruck.setMatrixAt(nt, _m); HP.ptire.setMatrixAt(nt, _m); HP.pglass.setMatrixAt(nt, _m); HP.ptruck.setColorAt(nt, PTRUCK_COLS[(i * 5) % PTRUCK_COLS.length]); nt++;
+      const ci = (i * 3 + (i >> 2)) % CARS.length, ch = CAR_FILES[ci][2], cf = (i * 0.37) % 1 < 0.5 ? -1 : 1;
+      if (nc[ci] < 300) { _p.set(h.px, h.py - 0.12, h.pz); _s.set(ch * cf, ch, ch); CARS[ci].setMatrixAt(nc[ci]++, _m.compose(_p, _q.identity(), _s)); }
     }
   });
+  CARS.forEach((im, j) => { im.count = nc[j]; im.instanceMatrix.needsUpdate = true; });
   for (const k in HP) { HP[k].count = k === 'fence' ? nf : (k === 'ptruck' || k === 'ptire' || k === 'pglass') ? nt : hs.length; HP[k].instanceMatrix.needsUpdate = true; if (HP[k].instanceColor) HP[k].instanceColor.needsUpdate = true; }
   applySprites(w);
   win = w;
@@ -698,7 +707,11 @@ function buildStreetSigns() {
 // ---------- the truck ----------
 const truck = new THREE.Group(); truck.rotation.order = 'YXZ';
 const body = new THREE.Group(); truck.add(body);
-const paint = new THREE.MeshPhysicalMaterial({ color: 0x2c6a6e, roughness: 0.45, metalness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.2, envMapIntensity: 0.75 });
+// paint from a real photo: rusty white panel off an old Puna-style pickup (art/photo/truck-paint.webp), tailgate from another
+const paint = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.15, clearcoat: 0.2, clearcoatRoughness: 0.5, envMapIntensity: 0.6 });
+TL.load('art/photo/truck-paint.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(1 / 2.6, 1 / 0.8); t.offset.set(0.5, -0.6); t.anisotropy = ANISO; paint.map = t; paint.needsUpdate = true; });
+const tailPaint = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0.1 });
+TL.load('art/photo/truck-tailgate.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; tailPaint.map = t; tailPaint.needsUpdate = true; });
 const rust = new THREE.MeshStandardMaterial({ color: 0x7a4a2a, roughness: 0.9 });
 const black = new THREE.MeshStandardMaterial({ color: 0x1b1c1d, roughness: 0.8 });
 const chrome = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.25, metalness: 0.9 });
@@ -726,7 +739,7 @@ add(extrudeSide(sideShape([[-0.67, 1.37], [1.27, 1.34], [0.56, 1.94], [-0.51, 1.
 const bedSide = extrudeSide(sideShape([[-2.6, 0.55], [-2.06, 0.55], 'arc', [-0.62, 0.55], [-0.62, 1.26], [-2.6, 1.26]], [[-1.55, 0.53, 0.53]]), 0.1, 0.03);
 add(bedSide, paint, 0.9, 0, 0); add(bedSide, paint, -0.9, 0, 0);
 add(new THREE.BoxGeometry(1.74, 0.08, 1.96), trim, 0, 0.74, -1.6);                       // bed liner
-add(new RoundedBoxGeometry(1.9, 0.62, 0.08, 2, 0.03), paint, 0, 0.95, -2.57);            // tailgate
+add(new RoundedBoxGeometry(1.9, 0.62, 0.08, 2, 0.03), tailPaint, 0, 0.95, -2.57);        // tailgate (photo)
 add(new THREE.BoxGeometry(1.76, 0.05, 0.05), chrome, 0, 1.27, -2.57);
 for (const x of [0.9, -0.9]) add(new THREE.BoxGeometry(0.12, 0.04, 1.98), trim, x, 1.28, -1.6); // rail caps
 // bumpers, grille, lights
@@ -1085,6 +1098,9 @@ function updateCamera(dt) {
   interior.forEach(m => { m.visible = S.cam !== 'hood'; });
   uTop.value = S.cam === 'top' ? 1 : 0;
   for (const k in WALLS) for (const im of WALLS[k]) im.visible = S.cam !== 'top';
+  // parked trucks: the photo cutouts on the ground cams, the boxed model from above
+  for (const im of CARS) im.visible = S.cam !== 'top';
+  HP.ptruck.visible = HP.ptire.visible = HP.pglass.visible = S.cam === 'top';
   if (S.cam === 'hood') {
     camera.fov = 70; truck.updateMatrixWorld(true); eye.getWorldPosition(camera.position); eye.getWorldQuaternion(camera.quaternion);
     camera.position.y += (Math.random() - .5) * shake * 0.5;

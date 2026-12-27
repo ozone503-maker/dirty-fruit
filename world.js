@@ -410,11 +410,15 @@ export function* buildWindow(cx, cz, quality = 1) {
       acc = (acc - L) % gstep; if (acc < 0) acc += gstep;
     }
   });
-  // Roadside jungle walls: real photo uluhe cutouts at the shoulder, real photo walls of uluhe bank and ohia forest
-  // behind them (Big Island photos, see art/photo/CREDITS.md), with the Monkey Jockey hapuu, loulu, ginger, taro and rock mixed in.
-  const SP = { fern: [], hapuu: [], loulu: [], palm: [], trunk: [], ginger: [], heliconia: [], taro: [], rock: [] }, WALL = { near: [], far: [] };
+  // Roadside jungle from real Big Island photos (art/photo/CREDITS.md): uluhe cutouts at the shoulder, photo walls of uluhe,
+  // hapuu and ginger along Volcano roads behind them, ohia forest behind that, hapuu, ginger and taro cutouts mixed in.
+  // Loulu and lava rock are still the Monkey Jockey art.
+  const SP = { fern: [], hapuu: [], loulu: [], ginger: [], taro: [], rock: [] }, WALL = { near: [], far: [] };
   const SR = quality < 1 ? 210 : 260, SR2 = SR * SR, fstep = quality > 1 ? 1.5 : quality < 1 ? 2.2 : 1.8;
   const freeAt = (x, z, m) => { const q = roadAt(x, z); return !q.seg || q.edge > m; };
+  // each house gets a driveway cut through the roadside jungle at its mailbox, so the yard and the parked truck show
+  const GAPS = HOUSES.filter(h => (h.rx - cx) ** 2 + (h.rz - cz) ** 2 < (SR + 60) ** 2);
+  const inGap = (x, z, r) => GAPS.some(h => (h.rx - x) ** 2 + (h.rz - z) ** 2 < r * r);
   roads.forEach((r, ri) => {
     let acc = 0, idx = 0;
     const hw = r.w / 2, big = r.type === 'P' || r.type === 'T';
@@ -427,7 +431,7 @@ export function* buildWindow(cx, cz, quality = 1) {
           const h1 = hash2(Math.round(px * 7) + sd * 13 + ri, Math.round(pz * 7) - sd * 5), h2 = hash2(Math.round(pz * 11) + 3, Math.round(px * 11) + sd * 17);
           const put = (arr, off, sc, need = 0.6) => {
             const x = px - tz * sd * off, z = pz + tx * sd * off;
-            if (clearingAt(x, z) > 0.5 || !freeAt(x, z, need)) return false;
+            if (clearingAt(x, z) > 0.5 || !freeAt(x, z, need) || inGap(x, z, 5 + sc * 0.3)) return false;
             arr.push(x, surface(x, z, null) - 0.15, z, sc, h2 < 0.5 ? -1 : 1); return true;
           };
           // uluhe bank, a couple of meters tall, right off the shoulder (wider set back on the highway)
@@ -438,14 +442,14 @@ export function* buildWindow(cx, cz, quality = 1) {
             const off = hw + (big ? 6 : 3.6) + 5 * h2, t = h1;
             if (t < 0.42) put(t < 0.21 ? SP.hapuu : SP.hapuu, off, 6 + 4 * h2, 2);
             else if (t < 0.52) put(SP.loulu, off + 2, 10 + 5 * h2, 2);
-            else if (t < 0.6) put(SP.trunk, off + 3, 9 + 4 * h2, 2.5);
-            else if (t < 0.66) put(SP.palm, off + 1, 7 + 3 * h2, 2);
+            else if (t < 0.6) put(SP.hapuu, off + 3, 6 + 3 * h2, 2.5);
+            else if (t < 0.66) put(SP.hapuu, off + 1, 5 + 3 * h2, 2);
           }
           // low color in front of the bank
           if (idx % 3 === 1) {
             const t = hash2(idx * 3 + sd, ri * 7 + 1), off = hw + 0.7 + 1.2 * h2;
             if (t < 0.12) put(SP.ginger, off, 1.4 + 0.8 * h1);
-            else if (t < 0.2) put(SP.heliconia, off, 1.5 + 0.8 * h1);
+            else if (t < 0.2) put(SP.ginger, off, 1.3 + 0.7 * h1);
             else if (t < 0.36) put(SP.taro, off, 1.3 + 0.9 * h1);
             else if (t < 0.48) put(SP.rock, off + 0.4, 0.9 + 0.7 * h1);
           }
@@ -453,7 +457,7 @@ export function* buildWindow(cx, cz, quality = 1) {
           const wall = (arr, off, wd, every, sink, need, yaw) => {
             if (idx % every !== 0) return;
             const x = px - tz * sd * off, z = pz + tx * sd * off, ex = tx * wd * 0.42, ez = tz * wd * 0.42;
-            if (clearingAt(x, z) > 0.4 || !freeAt(x, z, need) || !freeAt(x + ex, z + ez, need * 0.6) || !freeAt(x - ex, z - ez, need * 0.6)) return;
+            if (clearingAt(x, z) > 0.4 || !freeAt(x, z, need) || !freeAt(x + ex, z + ez, need * 0.6) || !freeAt(x - ex, z - ez, need * 0.6) || inGap(x, z, 9) || inGap(x + ex, z + ez, 6) || inGap(x - ex, z - ez, 6)) return;
             const v = hash2(Math.round(px * 3) + sd * 31 + ri, Math.round(pz * 3) + 77);
             // sawtooth: each panel turns a little toward one direction of travel so it never sits edge-on
             arr.push(x, terrainY(x, z) - sink, z, Math.atan2(-tz, tx) + sd * yaw * ((idx / every) % 2 ? 1 : -1), wd * (0.92 + 0.16 * h1), v, h2 < 0.5 ? -1 : 1);
