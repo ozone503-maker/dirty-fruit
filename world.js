@@ -206,7 +206,15 @@ export const CREW = [
   { id: 'jeff', name: 'Jeff', tag: 'Straight Lace', color: '#8bc34a', road: 'Ohia-Lani Road', f: 0.35, side: 1 },
   { id: 'dia', name: 'Dia', tag: '', color: '#ef4444', road: 'Kaleponi Road', f: 0.6, side: -1 },
   { id: 'maxwell', name: 'Maxwell Edison', tag: '', color: '#f2c230', road: 'Ala Road', f: 0.75, side: 1 },
-  { id: 'vidu', name: 'Vidu', tag: '', color: '#22d3ee', road: 'Kahikopele Street', f: 0.5, side: -1 }
+  { id: 'vidu', name: 'Vidu', tag: '', color: '#22d3ee', road: 'Kahikopele Street', f: 0.5, side: -1 },
+  { id: 'shockbot', name: 'ShockBot', tag: 'Built Different', color: '#9ca3af', road: 'Makoa Street', f: 0.5, side: 1 },
+  { id: 'tank', name: 'Tank', tag: '', color: '#b45309', road: 'Omeka Road', f: 0.45, side: -1 },
+  { id: 'buffbro', name: 'Buff Bro', tag: '', color: '#60a5fa', road: 'Kokokahi Street', f: 0.5, side: 1 },
+  { id: 'erv', name: 'Erv', tag: 'Thorny Toad', color: '#84cc16', road: 'Apuakehau Road', f: 0.4, side: -1 },
+  { id: 'ipo', name: 'Ipo', tag: 'Fruity Puppy', color: '#f472b6', road: 'Palainui Avenue', f: 0.55, side: 1 },
+  { id: 'pilot', name: 'Mystery Drone Pilot', tag: '', color: '#7aa7ff', road: 'Pikake Street', f: 0.45, side: -1 },
+  { id: 'monkey', name: 'Monkey Jockey', tag: '', color: '#facc15', road: 'Menpachi Street', f: 0.5, side: 1 },
+  { id: 'fonk', name: 'Fonk', tag: 'Relentless', color: '#c084fc', road: 'Pilo Street', f: 0.5, side: -1 }
 ];
 export const LANDMARKS = [
   landmark('flashtown', 'FlashTown', 'home', ft.p, ft.side, 20, { note: PLACES.flashtown.note, crew: 'jessie', color: '#ff7a2f' }),

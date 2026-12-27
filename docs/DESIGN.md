@@ -76,3 +76,14 @@ Jessie, Ryan, Vidu, Dirty Blakk, Jeff, ShockBot, Tank, Dia, Buff Bro, Erv, Ipo, 
 4. **Rivals and ghosts:** crew cars and Pac-Man style ghost jackers on the roads; a ram starts an on-foot fight using the fighter code; lose and you lose your cargo, carried KDU, maybe your truck.
 5. **Riders:** characters to pick up who know a guy.
 6. **Operations:** each grow or processing op turns raw goods into Fruity Puppy and Thorny Toad products over time.
+
+## Road bosses (Dec 27, 2026)
+
+> you know what? theres 26 roads in eden roc lets put a crew character on each road. In the middle and depending on if we are on good terms with that person their road is either friendly or unfriendly for travel. like if its friendly theres no impediments amd we cruise fast to our destination. If it's unfriendly we might get confronted and either taxed or beat up and robbed depending how many guy we have and how many they have.  but you have to pay you goons to protect you on the so you can fit them into your car or truck depending on which character you pick.
+
+- **One boss per road:** a crew character stands in the middle of each road they run.
+- **Standing:** good terms make their road friendly: no impediments, cruise fast. Bad terms make it unfriendly: you may get stopped and either taxed, or beaten and robbed, depending on how many goons you have against how many they have.
+- **Goons:** you pay goons to ride with you for protection. How many fit depends on the car or truck of the character you pick (bosses.js CARS seats).
+- **The map:** OpenStreetMap shows about 50 named streets inside the Eden Roc map, many of them short cross streets. The 26 boss roads are the long through roads plus each crew member's home street; the rest are open ground. The mapping lives in bosses.js ROAD_BOSS so any road can be reassigned. The bigger players run two roads each; Erv, Ipo, Monkey Jockey and Fonk run one.
+
+Slice plan addition: **Road bosses** comes after the rivals slice: boss on the road, standing per boss, friendly cruise vs stop and tax or rob, goons you hire and seat by car.

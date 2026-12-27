@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import * as W from './world.js';
+import { initTrade } from './tradeui.js';
 
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -901,10 +902,10 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const GEAR_TOP = W.GEAR_TOP, MPH_PER_UNIT = 52;
 const TRIM = ['#d4232a', '#fbbf24', '#4ade80']; // lehua red, gold, fern green
 
-const S = { mode: 'title', time: 0, smooth: 0, kdu: 0, walletPulse: 0, shake: 0, flash: 0, cond: 100, cam: 'chase', topH: 150, rain: false, sound: true, cargo: null, deliveries: 0, jobStep: 0 };
+const S = { mode: 'title', time: 0, smooth: 0, kdu: 0, walletPulse: 0, shake: 0, flash: 0, cond: 100, cam: 'chase', topH: 150, rain: false, sound: true, cargo: null, deliveries: 0, jobStep: 0, stash: 0, trunk: {}, spotStock: null };
 const P = { steer: 0, targetSteer: 0, wheel: 0, gear: 1, rpm: .18, gas: 0, gasTarget: 0, brake: 0, brakeTarget: 0, rev: 0, revTarget: 0 };
-try { const sv = JSON.parse(localStorage.getItem('dirty-fruit') || '{}'); S.kdu = sv.kdu || 0; S.deliveries = sv.deliveries || 0; } catch (e) { }
-function save() { try { localStorage.setItem('dirty-fruit', JSON.stringify({ kdu: S.kdu, deliveries: S.deliveries })); } catch (e) { } }
+try { const sv = JSON.parse(localStorage.getItem('dirty-fruit') || '{}'); S.kdu = sv.kdu ?? 150; S.deliveries = sv.deliveries || 0; S.stash = sv.stash || 0; S.trunk = sv.trunk || {}; S.spotStock = sv.spotStock || null; } catch (e) { S.kdu = 150; }
+function save() { try { localStorage.setItem('dirty-fruit', JSON.stringify({ kdu: S.kdu, deliveries: S.deliveries, stash: S.stash, trunk: S.trunk, spotStock: S.spotStock })); } catch (e) { } }
 let floaters = [], cleanT = 0, shiftPromptT = 0, shiftCooldown = 0, arrivalBanner = { text: '', sub: '', color: '#4ade80', t: 0 };
 const GFX = { drops: Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(2, 6), v: rnd(.02, .08) })) };
 
@@ -951,7 +952,7 @@ function ipo(text) { $('ipoText').textContent = 'Ipo: ' + text; }
 function updateHud() {
   $('smooth').textContent = 'SMOOTH ' + S.smooth;
   $('cargo').textContent = !S.cargo ? 'BED EMPTY' : S.cargo.kind === 'jars' ? 'JARS ' + S.cargo.n : (S.cargo.fruit.toUpperCase() + ' ' + Math.round(S.cond) + '%');
-  $('wallet').textContent = 'FLASHTOWN WALLET ' + Math.round(S.kdu) + ' KDU';
+  $('wallet').textContent = 'ON YOU ' + Math.round(S.kdu) + ' KDU · STASH ' + Math.round(S.stash);
 }
 function pushFloater(x, y, text, color, t = 1.25) { floaters.push({ x, y, text, color, t }); }
 function addScore(n, x, y, label) { S.smooth += n; if (label) pushFloater(x ?? VW / 2, y ?? VH * .4, label, '#a5f3fc'); updateHud(); }
@@ -1240,6 +1241,12 @@ function drawMini() {
   mg.save(); mg.clearRect(0, 0, w, w); mg.beginPath(); mg.arc(R, R, R - 2, 0, 7); mg.clip();
   mg.translate(R, R); mg.rotate(phi); mg.scale(z, z); mg.drawImage(mapCv, -(T.x - B.x0) * MS, -(T.z - B.z0) * MS); mg.restore();
   const c = Math.cos(phi), s = Math.sin(phi);
+  for (const sp of TRADE.SPOTS) {
+    if (sp.kind !== 'neighbor') continue;
+    const dx = (sp.x - T.x) * MS * z, dy = (sp.z - T.z) * MS * z, x = dx * c - dy * s, y = dx * s + dy * c;
+    if (Math.hypot(x, y) > R - 8) continue;
+    mg.beginPath(); mg.arc(R + x, R + y, 4, 0, 7); mg.fillStyle = '#fbbf24'; mg.fill(); mg.lineWidth = 1.5; mg.strokeStyle = '#10170f'; mg.stroke();
+  }
   for (const l of W.LANDMARKS) {
     const active = job && job.at === l.id, dx = (l.x - T.x) * MS * z, dy = (l.z - T.z) * MS * z; let x = dx * c - dy * s, y = dx * s + dy * c; const d = Math.hypot(x, y);
     if (d > R - 10) { if (!active) continue; x *= (R - 10) / d; y *= (R - 10) / d; }
@@ -1258,6 +1265,7 @@ function drawBig() {
   bg.fillStyle = '#0b120a'; bg.fillRect(0, 0, W2, H2); bg.drawImage(mapCv, ox, oy, mapCv.width * sc, mapCv.height * sc);
   const Pm = (x, z) => [ox + (x - B.x0) * MS * sc, oy + (z - B.z0) * MS * sc];
   bg.font = `800 ${13 * DPR}px system-ui`; bg.textBaseline = 'middle';
+  for (const sp of TRADE.SPOTS) { if (sp.kind !== 'neighbor') continue; const [x, y] = Pm(sp.x, sp.z); bg.beginPath(); bg.arc(x, y, 4.5 * DPR, 0, 7); bg.fillStyle = '#fbbf24'; bg.fill(); bg.lineWidth = 1.5 * DPR; bg.strokeStyle = '#10170f'; bg.stroke(); }
   for (const l of W.LANDMARKS) {
     const [x, y] = Pm(l.x, l.z), active = job && job.at === l.id; landmarkIcon(bg, l, x, y, active, 6 * DPR);
     const lab = l.id === 'flashtown' ? "FlashTown, Jessie's safe house" : l.label; bg.textAlign = 'left';
@@ -1286,7 +1294,7 @@ function checkGateway() {
   for (const g of W.GATES) { if (Math.abs(g.x - T.x) > bd || Math.abs(g.z - T.z) > bd) continue; const d = Math.hypot(g.x - T.x, g.z - T.z); if (d < bd) { bd = d; best = g; } }
   if (best && best !== gateNow) {
     gateNow = best; S.gates = S.gates || {}; S.gates[best.id] = (S.gates[best.id] || 0) + 1;
-    ipo(`Gateway ${best.id} on ${best.road}. Dis gate stay locked fo now.`);
+    if (!TRADE.NB_BY_GATE[best.id]) ipo(`Gateway ${best.id} on ${best.road}. Dis gate stay locked fo now.`);
     window.dispatchEvent(new CustomEvent('gateway', { detail: { id: best.id, road: best.road, house: best.house } }));
   } else if (!best) gateNow = null;
 }
@@ -1335,6 +1343,7 @@ function damage(dt) {
 
 // ---- main loop ----
 let T = new W.Truck(W.START.x, W.START.z, W.START.h);
+const TRADE = initTrade({ W, S, getT: () => T, ipo, save: () => { save(); updateHud(); }, beep, CREWK, crewImg });
 const hot = window.claude?.hot;
 function snapshot() { return { kdu: S.kdu, deliveries: S.deliveries, jobStep: S.jobStep, x: T.x, z: T.z, h: T.h, cam: S.cam, cond: S.cond, cargo: S.cargo }; }
 let last = performance.now(), frame = 0, edgeT = -99;
@@ -1360,6 +1369,7 @@ function tick(now) {
     damage(dt);
     d = handleArrival(dt);
     checkGateway();
+    TRADE.update(dt, frame);
     { const Bd = W.BOUNDS, m = Math.min(T.x - Bd.x0, Bd.x1 - T.x, T.z - Bd.z0, Bd.z1 - T.z); if (m < 25 && S.time - edgeT > 8) { edgeT = S.time; ipo('Dat\'s da edge of Eden Roc. Turn around, brah.'); } }
     S.shake = Math.max(0, S.shake - dt * 24); S.flash = Math.max(0, S.flash - dt); S.walletPulse = Math.max(0, S.walletPulse - dt);
     if (arrivalBanner.t > 0) arrivalBanner.t -= dt;
@@ -1407,4 +1417,4 @@ $('startBtn').onclick = () => {
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 
 // Test hooks
-window.__smuggler = { S, P, T: () => T, W, layout, shift, job: () => job, resetToRoad, cycleCam };
+window.__smuggler = { S, P, T: () => T, W, layout, shift, job: () => job, resetToRoad, cycleCam, TRADE };

@@ -8,17 +8,29 @@ Game loop: load 12 jars at FlashTown on Punahele Street, pick up fruit at an Ede
 
 ## Crew and safe houses
 
-Roster from BROBOTSvsHUMANSvsALIENS (brobots-fighter) art, standing out front of each safe house:
+Fifteen players, each with a car, a plot behind their driveway and an operation (see trade.js OPS):
 
-- Jessie (Ozone): FlashTown
-- Ryan: Jungle King Drive
-- Dirty Blakk: Waimaka O Pele Road
-- Jeff: Ohia-Lani Road
-- Dia: Kaleponi Road
-- Maxwell Edison: Ala Road
-- Vidu: Kahikopele Street
+- Jessie (Ozone): FlashTown, Fruity Puppy kitchen
+- Ryan: Jungle King Drive, Rooster Island grow
+- Dirty Blakk: Waimaka O Pele Road, Kudoken swap yard
+- Jeff: Ohia-Lani Road, avocado and apple grow
+- Dia: Kaleponi Road, botanical garden
+- Maxwell Edison: Ala Road, butter import shed
+- Vidu: Kahikopele Street, desert patch grow
+- ShockBot: Makoa Street, parts shop
+- Tank: Omeka Road, scrap yard
+- Buff Bro: Kokokahi Street, protein farm
+- Erv: Apuakehau Road, Thorny Toad works
+- Ipo: Palainui Avenue, Fruity Puppy lab
+- Mystery Drone Pilot: Pikake Street, drone hangar
+- Monkey Jockey: Menpachi Street, banana and ulu grow
+- Fonk: Pilo Street, coconut press (no fighter art yet, shows his initial)
 
-Safe houses are game spots on real streets, not anyone's real address. Art in art/crew/ (512 px webp cut from the fighter cutouts; Maxwell from his stance frame, Ryan and Jeff from the redraw-v5 cutouts).
+Safe houses are game spots on real streets, not anyone's real address. Art in art/crew/ (512 px webp cut from the brobots-fighter cutouts; Maxwell from his stance frame, Ryan and Jeff from the redraw-v5 cutouts, the Drone Pilot from aliens-art).
+
+## Trading
+
+Every crew driveway, every fruit stand and 22 neighbor gates (yellow dots on the map) trade. Stop at one and tap DEAL. Each good is sold at several places and bought at several others, for different prices, and prices drift up and down over time; buying pushes a place's price up, selling pushes it down. Money is Kudokens (KDU): you carry some, and you can stash the rest at FlashTown. POP THE TRUNK shows what you carry and every item's index card with today's street price. Trunk holds 30. Goods and prices: trade.js. Screens: tradeui.js.
 
 Views: CHASE (default), HOOD, TOP. Bright daylight by default; the RAIN button turns on Puna rain and wet roads. Minimap top right, tap it for the full map. The map is Eden Roc and its edges only.
 
@@ -44,6 +56,9 @@ Views: CHASE (default), HOOD, TOP. Bright daylight by default; the RAIN button t
 
 - index.html: page, HUD, title screen (the live scene shows behind the title)
 - game.js: three.js scene, truck, cockpit, controls, jobs
+- trade.js: goods, crew operations, trading spots, moving prices (no DOM)
+- tradeui.js: DEAL panel, POP THE TRUNK, FlashTown stash
+- docs/DESIGN.md: the game design in Jessie's words and the slice plan
 - world.js: roads, elevation, terrain, jungle placement, truck physics (no DOM, runs in Node for tests)
 - data.js: packed road and elevation data
 - three.js 0.160.0 loads from jsdelivr
