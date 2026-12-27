@@ -8,7 +8,7 @@ DEST="$1/public/dirty-fruit"
 [ -d "$1/public" ] || { echo "not a flyhawaii clone: $1"; exit 1; }
 mkdir -p "$DEST"
 cp "$SRC"/*.js "$DEST"/
-cp -r "$SRC"/art "$SRC"/data "$SRC"/models "$DEST"/
+cp -r "$SRC"/art "$SRC"/data "$SRC"/lib "$SRC"/models "$DEST"/
 # a base tag so the page works at /dirty-fruit with or without the trailing slash
 sed 's#<head>#<head>\n<base href="/dirty-fruit/">#' "$SRC"/index.html > "$DEST"/index.html
 echo "copied to $DEST"
