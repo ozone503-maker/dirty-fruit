@@ -195,3 +195,11 @@ It plays at flyhawaii.space/dirty-fruit. dirty-fruit stays the source: after cha
 - Nine crew trucks drive the real roads with name tags, plus the ones racing to a group post. They show as real truck photos from the side you see them. Bumping one hurts the truck.
 - Crew stand at their gates, bigger, with name tags.
 - Overhead toy-car photos: no free top-down truck photos found yet, so the six overhead shots are on the Muse list.
+
+## The phone feels the road (Dec 28, 2026, his words)
+
+> the roads are bumpy and so the phone needs to respond.
+
+- The phone vibrates as you drive: a quick ticking on cinder gravel, dirt and jungle that speeds up with you, a thump on every pothole and heave, a hard jolt when you land, and a long double hit when you crash or a crew truck rams you. Smooth paved roads stay quiet unless they break up.
+- The camera and the photo truck kick by the same amount.
+- Vibration works in Chrome on Android. iPhone browsers don't allow it.
