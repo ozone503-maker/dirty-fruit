@@ -203,3 +203,12 @@ It plays at flyhawaii.space/dirty-fruit. dirty-fruit stays the source: after cha
 - The phone vibrates as you drive: a quick ticking on cinder gravel, dirt and jungle that speeds up with you, a thump on every pothole and heave, a hard jolt when you land, and a long double hit when you crash or a crew truck rams you. Smooth paved roads stay quiet unless they break up.
 - The camera and the photo truck kick by the same amount.
 - Vibration works in Chrome on Android. iPhone browsers don't allow it.
+
+## Wild dogs and the thumb map (Dec 28, 2026, his words)
+
+> and theres wild dogs running all over
+
+> its medium confusing but getting better. There needs to be a large map overlay accessible w you thumb near the gas.
+
+- Packs of 2 to 5 loose dogs hang around the road shoulders all over Eden Roc, real dog photos cut out and recolored into different coats. A pack up ahead sometimes breaks across the road in front of you, one dog after another. They scatter out of your way; cut it close and you lose speed, the phone buzzes and Ipo yells about it.
+- A MAP button sits right on top of the GAS pad. Tap it to open the big Eden Roc map over the top of the screen and tap again to close, or hold it and let go to close. The small map from the round minimap still works.
