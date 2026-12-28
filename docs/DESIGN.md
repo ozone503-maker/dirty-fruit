@@ -212,3 +212,16 @@ It plays at flyhawaii.space/dirty-fruit. dirty-fruit stays the source: after cha
 
 - Packs of 2 to 5 loose dogs hang around the road shoulders all over Eden Roc, real dog photos cut out and recolored into different coats. A pack up ahead sometimes breaks across the road in front of you, one dog after another. They scatter out of your way; cut it close and you lose speed, the phone buzzes and Ipo yells about it.
 - A MAP button sits right on top of the GAS pad. Tap it to open the big Eden Roc map over the top of the screen and tap again to close, or hold it and let go to close. The small map from the round minimap still works.
+
+## The five games and the movie feel (Dec 28, 2026, his words)
+
+> all of them. but also this should play like a movie with lots of punch ins like a modern GTA at least one video for each person's base location and then a bunch of action shorts.
+> bjt first see about the implementations. The goal of this game is to highlight the characters and location for our universe and to put kufokens into people's wallets.
+
+- Smuggler's Run: when you carry Kudoken or goods, every minute or two a crew truck comes after your load (red ring on the maps). If they ram you they take about a third of the Kudoken on you and a couple of items. Lose them by getting 300 m clear and you earn 25 KDU. Stash at FlashTown and nobody chases you.
+- GTA 1 and 2: VIEW: TOY CARS, straight down, north up, pulling higher the faster you go.
+- Crazy Taxi: a big green arrow floats over the truck pointing at your job or the deal you put on the map, flashing when you're close.
+- Drug Wars: market news every couple of minutes. One item booms (paid about double everywhere) or crashes (sold for less than half) for about two minutes.
+- Pac-Man: four jackers in dark trucks, red, pink, blue and orange, patrol Eden Roc. They take turns scattering and hunting, each cutting you off its own way (straight at you, ahead of you, from the side, and one that backs off up close). They only hunt you when you're carrying. Caught, you lose more than half the Kudoken on you and half your trunk.
+- Movie: art/video/base/<crew id>.mp4 plays the first time you pull up to that character's place each session, and art/video/action/<moment>-1.mp4 (up to -3) plays on chases, rams, jacks, ghosts, races, big deals, the stash, wrecks, dogs and market news. Until a video is there, the game does its own camera punch-in with letterbox bars, slow motion and a title card.
+- Kudoken stay in-game money in the game itself.
