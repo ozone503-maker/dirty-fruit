@@ -35,3 +35,9 @@ Vehicle: a flatbed work truck, three-quarter front view, plain white background,
 Vehicle: a muddy four-wheel ATV, three-quarter front view, plain white background, white paint so it can be recolored, for 3D modeling
 Vehicle: a heavy armored truck with plated sides, three-quarter front view, plain white background, white paint so it can be recolored, for 3D modeling
 Mantis spaceship: a green bug-shaped flying saucer on three landing legs with a glass dome and glowing lights, three-quarter view, plain white background, for 3D modeling
+Overhead: a beat-up pickup truck seen straight down from above like a toy car on a road rug, white paint, plain white background, whole truck in frame, photo real
+Overhead: an old open Jeep with no doors seen straight down from above like a toy car on a road rug, white paint, plain white background, whole vehicle in frame, photo real
+Overhead: a boxy delivery van seen straight down from above like a toy car on a road rug, white paint, plain white background, whole van in frame, photo real
+Overhead: a flatbed work truck seen straight down from above like a toy car on a road rug, white paint, plain white background, whole truck in frame, photo real
+Overhead: a muddy ATV seen straight down from above like a toy car on a road rug, plain white background, whole ATV in frame, photo real
+Overhead: a heavy armored truck seen straight down from above like a toy car on a road rug, white paint, plain white background, whole truck in frame, photo real

@@ -177,3 +177,21 @@ Mystery Drone Pilot's property links to Fly Hawaii.
 > we dont have a home for it yet so lets put it on one of the flyhawaii.space pages. make it /dirty-fruit
 
 It plays at flyhawaii.space/dirty-fruit. dirty-fruit stays the source: after changes here, run `sh scripts/copy-to-flyhawaii.sh /path/to/flyhawaii` and push flyhawaii master, which deploys.
+
+## Phone test fixes (Dec 27, 2026, his words)
+
+> it wont stay in second gear. We dont need gears. just gas and map. The map button overlays the whole grid on the phone. If you haven't noticed eden roc is gridded out like a ladder. we dont have mailboxes in the jungle. we do have boulders on the side kf the road and abandon cars. the whole game looks like Atari. the car looks like shit and it goes toooo slow. no action. It's slower than a covered wagon and looks like a computer game.
+
+> Since the car doesn't move we can replace it with actual photography
+
+> and there's no pther characters anywhere
+
+> like we can have realistic overhead photos of all other traffic on the roads. Like a child's rug with toy cars
+
+- No gears: gas, brake, reverse and steering only. Faster pickup and top speed; the chase view widens with speed.
+- The map is a panel over the top of the screen, the road stays in view, roads drawn bold with Roads 1 to 26 numbered on the ladder.
+- No mailboxes. Basalt boulders on the shoulders, twice the abandoned cars.
+- His truck in the chase view is a real photo from behind (a 1983 Jeep J-10, CC0, lettering painted out).
+- Nine crew trucks drive the real roads with name tags, plus the ones racing to a group post. They show as real truck photos from the side you see them. Bumping one hurts the truck.
+- Crew stand at their gates, bigger, with name tags.
+- Overhead toy-car photos: no free top-down truck photos found yet, so the six overhead shots are on the Muse list.
