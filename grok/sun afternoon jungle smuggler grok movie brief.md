@@ -118,12 +118,3 @@ A pack of loose jungle dogs bursts out of the ginger and streaks across a gravel
 
 art/video/action/market-news-1.mp4
 A phone screen in a driver's hand shows a post in the Eden Roc Facebook group with a fruit price going crazy, the driver looks up, drops the phone on the seat and floors it. Vertical 9:16.
-
-art/video/action/fight-1.mp4
-Two pickups crunch nose to nose on a narrow Eden Roc gravel lane, both doors fly open, Jessie [attach Jessie reference] and a crew member jump out and square up in the road between the trucks, dust still hanging, ginger walls on both sides. Vertical 9:16.
-
-art/video/action/fight-win-1.mp4
-Jessie [attach Jessie reference] lands the last punch, the other guy drops on the gravel, a pouch of gold Kudoken coins spills in the dirt, Jessie scoops it up, climbs back in his white pickup and peels out. Vertical 9:16.
-
-art/video/action/fight-lose-1.mp4
-Jessie [attach Jessie reference] sits in the gravel holding his jaw while a hooded jacker tosses the last crate out of his pickup bed into a dark truck and drives off with it, taillights fading into the ohia. Vertical 9:16.
