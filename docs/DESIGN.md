@@ -225,3 +225,12 @@ It plays at flyhawaii.space/dirty-fruit. dirty-fruit stays the source: after cha
 - Pac-Man: four jackers in dark trucks, red, pink, blue and orange, patrol Eden Roc. They take turns scattering and hunting, each cutting you off its own way (straight at you, ahead of you, from the side, and one that backs off up close). They only hunt you when you're carrying. Caught, you lose more than half the Kudoken on you and half your trunk.
 - Movie: art/video/base/<crew id>.mp4 plays the first time you pull up to that character's place each session, and art/video/action/<moment>-1.mp4 (up to -3) plays on chases, rams, jacks, ghosts, races, big deals, the stash, wrecks, dogs and market news. Until a video is there, the game does its own camera punch-in with letterbox bars, slow motion and a title card.
 - Kudoken stay in-game money in the game itself.
+
+
+## Map and trading game with a loose story (Dec 29)
+
+Jessie, Dec 29: "make it a map and trading game with a loose storyline and not all the characters at once but WITH the driving." Back on the 3D chase-cam build; the overhead aerial version is in git history (53a31ac, reverted).
+
+- No jars in the back and nothing breaks. The HUD shows your trunk instead.
+- Chapters bring the crew in a few at a time: Punahele Street (Ipo, Ryan, Erv), Up the Ladder (Monkey Jockey, Jeff, ShockBot, Vidu), Who You Can Trust (Dia, Dirty Blakk, Buff Bro, Tank, Maxwell), The Far Roads (Mantis, Drone Pilot, Fonk, Jay, 4Waze, Nonna), Down the Hill (Dinny, Dave, Skippy, Gavin, Rich). Meet each new one at their driveway, make a few deals, and the next ones show up. Crew you haven't met stay off the map, the deals, the group posts and the road.
+- Faster trucks, lanes wide enough for two trucks to just barely pass, crew trucks keep to their own lane, quieter sound.

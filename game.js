@@ -1,4 +1,4 @@
-// Jungle Smuggler: drive real Eden Roc and Mountain View roads, haul fruit and Fruity Puppy jars.
+// Jungle Smuggler: drive real Eden Roc and Mountain View roads, deal with the crew a few at a time.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -805,7 +805,7 @@ function buildLandmarks() {
       const fig = crewFigure(c.id, 2.2); fig.position.set(2.4, 0, 9.2);
       const tag = nameTag(c.id, 3.2); tag.position.set(2.4, 2.75, 9.2); fig.userData.tag = tag; g.add(tag);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: col })); lamp.position.set(0.9, 3, 1.4);
-      g.add(house, roof, door, lanai, tank, sign, fig, lamp);
+      g.add(house, roof, door, lanai, tank, sign, fig, lamp); g.userData.crewBits = [fig, tag, sign, lamp];
       if (l.crew === 'mantis') for (const [x, z, sc, ry] of [[9, 2.5, 1, 0.3], [-9.5, 0.5, 0.8, 1.1], [4, -16, 1.3, 2], [-8, -24, 1.1, 0.7], [11, -31, 1.4, 1.6], [-2, -38, 1.2, 2.6]]) {
         const ship = mantisShip(); ship.position.set(x, 0, z); ship.scale.setScalar(sc); ship.rotation.y = ry; g.add(ship);
       }
@@ -973,8 +973,9 @@ const TRIM = ['#d4232a', '#fbbf24', '#4ade80']; // lehua red, gold, fern green
 
 const S = { mode: 'title', time: 0, smooth: 0, kdu: 0, walletPulse: 0, shake: 0, kick: 0, flash: 0, cond: 100, cam: 'chase', topH: 150, rain: false, sound: true, cargo: null, deliveries: 0, jobStep: 0, stash: 0, trunk: {}, spotStock: null, tyres: [100, 100, 100, 100], tireRate: [1, 1, 1, 1], car: 100 };
 const P = { steer: 0, targetSteer: 0, wheel: 0, gear: 1, rpm: .18, gas: 0, gasTarget: 0, brake: 0, brakeTarget: 0, rev: 0, revTarget: 0 };
-try { const sv = JSON.parse(localStorage.getItem('dirty-fruit') || '{}'); S.kdu = sv.kdu ?? 150; S.deliveries = sv.deliveries || 0; S.stash = sv.stash || 0; S.trunk = sv.trunk || {}; S.spotStock = sv.spotStock || null; S.tyres = sv.tyres || [100, 100, 100, 100]; S.tireRate = sv.tireRate || [0, 1, 2, 3].map(() => 0.65 + Math.random() * 0.8); S.car = sv.car ?? 100; S.paint = sv.paint || null; } catch (e) { S.kdu = 150; }
-function save() { try { localStorage.setItem('dirty-fruit', JSON.stringify({ kdu: S.kdu, deliveries: S.deliveries, paint: S.paint, stash: S.stash, trunk: S.trunk, spotStock: S.spotStock, tyres: S.tyres.map(Math.round), tireRate: S.tireRate, car: Math.round(S.car) })); } catch (e) { } }
+try { const sv = JSON.parse(localStorage.getItem('dirty-fruit') || '{}'); S.kdu = sv.kdu ?? 150; S.deliveries = sv.deliveries || 0; S.stash = sv.stash || 0; S.trunk = sv.trunk || {}; S.spotStock = sv.spotStock || null; S.tyres = sv.tyres || [100, 100, 100, 100]; S.tireRate = sv.tireRate || [0, 1, 2, 3].map(() => 0.65 + Math.random() * 0.8); S.car = sv.car ?? 100; S.paint = sv.paint || null; S.chapter = sv.chapter || 0; S.met = sv.met || []; S.deals = sv.deals || 0; S.dealsAt = sv.dealsAt || 0; } catch (e) { S.kdu = 150; }
+S.chapter = S.chapter || 0; S.met = S.met || []; S.deals = S.deals || 0; S.dealsAt = S.dealsAt || 0;
+function save() { try { localStorage.setItem('dirty-fruit', JSON.stringify({ kdu: S.kdu, deliveries: S.deliveries, paint: S.paint, stash: S.stash, trunk: S.trunk, spotStock: S.spotStock, tyres: S.tyres.map(Math.round), tireRate: S.tireRate, car: Math.round(S.car), chapter: S.chapter, met: S.met, deals: S.deals, dealsAt: S.dealsAt })); } catch (e) { } }
 let floaters = [], cleanT = 0, shiftPromptT = 0, shiftCooldown = 0, arrivalBanner = { text: '', sub: '', color: '#4ade80', t: 0 };
 const GFX = { drops: Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(2, 6), v: rnd(.02, .08) })) };
 
@@ -1010,12 +1011,12 @@ function audioStart() {
 }
 function beep(f, d = .08, type = 'sine', g = .05) {
   if (!AC || !S.sound) return;
-  try { const o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.value = f; gn.gain.setValueAtTime(g, AC.currentTime); gn.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(gn).connect(AC.destination); o.start(); o.stop(AC.currentTime + d); } catch (e) { }
+  try { const o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.value = f; gn.gain.setValueAtTime(g * 0.45, AC.currentTime); gn.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(gn).connect(AC.destination); o.start(); o.stop(AC.currentTime + d); } catch (e) { }
 }
 function thunk(v) {
   if (!AC || !S.sound) return;
   const s = AC.createBufferSource(); s.buffer = eng.nb; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180 + v * 40; const g = AC.createGain();
-  g.gain.setValueAtTime(Math.min(0.5, 0.06 * v), AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.18);
+  g.gain.setValueAtTime(Math.min(0.22, 0.025 * v), AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.18);
   s.connect(f); f.connect(g); g.connect(AC.destination); s.start(); s.stop(AC.currentTime + 0.2);
 }
 function chime(up = true) { (up ? [660, 880, 1320] : [440, 330, 220]).forEach((f, i) => setTimeout(() => beep(f, .3, 'sine', .12), i * 120)); }
@@ -1028,7 +1029,7 @@ function ipo(text) { $('ipoText').textContent = 'Ipo: ' + text; }
 function updateHud() {
   $('smooth').textContent = 'SMOOTH ' + S.smooth;
   updateTirePill();
-  $('cargo').textContent = (!S.cargo ? 'BED EMPTY' : S.cargo.kind === 'jars' ? 'JARS ' + S.cargo.n : (S.cargo.fruit.toUpperCase() + ' ' + Math.round(S.cond) + '%'));
+  $('cargo').textContent = (() => { const n = trunkCount(S.trunk || {}); return n ? 'TRUNK ' + n : 'TRUNK EMPTY'; })();
   $('wallet').textContent = 'ON YOU ' + Math.round(S.kdu) + ' KDU · STASH ' + Math.round(S.stash);
 }
 const TIRE_NAMES = ['front left', 'front right', 'back left', 'back right'];
@@ -1043,21 +1044,56 @@ function addScore(n, x, y, label) { S.smooth += n; if (label) pushFloater(x ?? V
 function showArrival(text, sub, color = '#4ade80', dur = 3, crew = null) { arrivalBanner = { text, sub, color, t: dur, crew }; }
 
 // ---- jobs ----
-// Loop: jars from FlashTown, fruit from a stand. Every other run goes to a crew safe house instead of out to town.
 const STANDS = W.LANDMARKS.filter(l => l.kind === 'stand'), SAFES = W.LANDMARKS.filter(l => l.kind === 'safe');
 let job = null;
+// ---- the story: a loose run through Eden Roc, meeting the crew a few at a time ----
+// Each chapter brings in a few crew. Pull up and deal with each new one, then make a few deals anywhere and the next ones show up.
+const STORY = [
+  { title: 'PUNAHELE STREET', crew: ['ipo', 'ryan', 'erv'], deals: 3,
+    intro: 'Your street first. Ipo makes Fruity Puppy next door, Ryan grows ice cream beans at Rooster Island across the road, and Erv makes Thorny Toad and always needs ingredients.' },
+  { title: 'UP THE LADDER', crew: ['monkey', 'jeff', 'shockbot', 'vidu'], deals: 4,
+    intro: 'Word gets around. Monkey Jockey on 18, Jeff and his tinctures on 19, ShockBot selling tires on the corner of 16, and Vidu painting cars on 3.' },
+  { title: 'WHO YOU CAN TRUST', crew: ['dia', 'dirtyblakk', 'buffbro', 'tank', 'maxwell'], deals: 4,
+    intro: 'Dia tells fortunes and who is secretly against you. Dirty Blakk sells cannabis, Buff Bro sells tires on 5, and Tank and Maxwell are out there too.' },
+  { title: 'THE FAR ROADS', crew: ['mantis', 'pilot', 'fonk', 'jay', '4waze', 'nonna'], deals: 5,
+    intro: 'Mantis and his ships out on 26, the Mystery Drone Pilot, Fonk and his Lava Guava Bomb Balm, Jay fixes cars, 4Waze fixes motorcycles, and Spaghetti Nonna.' },
+  { title: 'DOWN THE HILL', crew: ['dinny', 'dave', 'skippy', 'gavin', 'rich'], deals: 5,
+    intro: 'Dinny sells power stuff, Dave and Skippy, Gavin and Rich. That is everybody in Eden Roc.' },
+];
+const CH = () => STORY[Math.min(S.chapter, STORY.length - 1)];
+function known(id) {
+  if (!id || id === 'jessie') return true;
+  for (let c = 0; c <= Math.min(S.chapter, STORY.length - 1); c++) if (STORY[c].crew.includes(id)) return true;
+  return !STORY.some(ch => ch.crew.includes(id)) && S.chapter >= STORY.length - 1;
+}
+function crewSpot(id) { return TRADE.SPOTS.find(s => s.who === id) || LMK['safe-' + id]; }
+function refreshKnown() {
+  for (const id in LM) { const l = LM[id], bits = l.group && l.group.userData.crewBits; if (bits && l.crew) for (const b of bits) b.visible = known(l.crew); }
+  for (const id of W.CREW.map(c => c.id)) if (id !== 'jessie' && known(id) && !TRAFFIC.some(c => c.who === id) && TRAFFIC.length && TRAFFIC.length < 12) addTraffic(id);
+}
 function nextJob(announce = true) {
-  const step = S.jobStep % 4, lap = Math.floor(S.jobStep / 4), crew = SAFES[lap % SAFES.length], who = crew && CREWK[crew.crew].name;
-  if (step === 0) job = { kind: 'load', at: 'flashtown', cargo: 'jars', mode: 'JAR RUN', text: 'Load Fruity Puppy jars at FlashTown' };
-  else if (step === 1) job = lap % 2 === 0
-    ? { kind: 'drop', at: 'post', cargo: 'jars', mode: 'JAR RUN', text: 'Run the jars to the post office road out of Eden Roc' }
-    : { kind: 'drop', at: crew.id, cargo: 'jars', mode: 'CREW DROP', text: `Take the jars to ${who}'s safe house`, crew: crew.crew };
-  else if (step === 2) { const s = STANDS[(lap * 5 + 1) % STANDS.length]; job = { kind: 'load', at: s.id, cargo: 'fruit', mode: 'FRUIT RUN', text: `Pick up ${s.fruit} at the ${s.label.toLowerCase()}`, fruit: s }; }
-  else job = lap % 2 === 0
-    ? { kind: 'drop', at: crew.id, cargo: 'fruit', mode: 'CREW DROP', text: `Bring the ${S.cargo?.fruit || 'fruit'} to ${who}'s safe house`, crew: crew.crew }
-    : { kind: 'drop', at: 'market', cargo: 'fruit', mode: 'FRUIT RUN', text: `Run the ${S.cargo?.fruit || 'fruit'} to the Saturday market road` };
+  const ch = CH(), done = S.chapter >= STORY.length, left = done ? [] : ch.crew.filter(id => !S.met.includes(id));
+  if (left.length) {
+    const id = left[0], c = CREWK[id], sp = crewSpot(id);
+    job = { kind: 'meet', at: 'safe-' + id, crew: id, mode: ch.title, text: `Go meet ${c.name}. Pull up to their driveway and deal.`, x: sp.x, z: sp.z };
+  } else if (!done) {
+    const n = Math.max(0, ch.deals - (S.deals - S.dealsAt));
+    job = { kind: 'deals', at: null, mode: ch.title, text: `Make ${n} more deal${n === 1 ? '' : 's'} anywhere in Eden Roc. Buy low, sell high.` };
+  } else job = { kind: 'free', at: null, mode: 'EDEN ROC', text: 'Everybody is out. Work the group posts and the price swings.' };
   $('mode').textContent = job.mode;
-  if (announce) showArrival(job.mode, job.text, job.mode === 'JAR RUN' ? '#fbbf24' : job.crew ? CREWK[job.crew].color : '#4ade80', 3, job.crew);
+  if (announce) showArrival(job.mode, job.text, job.crew ? CREWK[job.crew].color : '#fbbf24', 3.5, job.crew);
+  updateHud();
+}
+function storyEvent(k, a) {
+  if (k === 'meet' && a && a.who && known(a.who) && !S.met.includes(a.who)) { S.met.push(a.who); if (CH().crew.every(id => S.met.includes(id))) S.dealsAt = S.deals; save(); nextJob(false); }
+  if (k === 'deal') {
+    S.deals++;
+    if (S.chapter < STORY.length && CH().crew.every(id => S.met.includes(id)) && S.deals - S.dealsAt >= CH().deals) {
+      S.chapter++; S.dealsAt = S.deals; chime(true); save();
+      if (S.chapter < STORY.length) { const ch = CH(); ipo(ch.intro); refreshKnown(); nextJob(false); showArrival(ch.title, 'New crew on the map: ' + ch.crew.map(id => CREWK[id].name).join(', '), '#fde68a', 5); }
+      else { refreshKnown(); nextJob(true); }
+    } else nextJob(false);
+  }
 }
 
 // ---- LOCKED DRIVING CONTROLS (Night Driver geometry) ----
@@ -1165,7 +1201,7 @@ function drawCockpit() {
   ctx.fillStyle = '#fff'; ctx.font = '900 ' + clamp(VW * .082, 28, 42) + 'px system-ui'; ctx.fillText(Math.round(Math.abs(T.v) * 2.237), cx, L.dashTop + L.dashH * .54);
   ctx.fillStyle = '#86efac'; ctx.font = '800 10px system-ui'; ctx.fillText('MPH', cx, L.dashTop + L.dashH * .54 + 14);
   ctx.fillStyle = S.walletPulse > 0 ? '#fff7cc' : '#fde68a'; ctx.font = '900 12px system-ui'; ctx.fillText(Math.round(S.kdu) + ' KDU', cx, L.dashTop + L.dashH * .54 + 30);
-  ctx.fillStyle = S.cargo && S.cond < 40 ? '#fca5a5' : '#a8a28f'; ctx.font = '800 10px system-ui'; ctx.fillText(S.cargo ? 'CARGO ' + Math.round(S.cond) + '%' : 'BED EMPTY', cx, L.dashTop + L.dashH * .54 + 44);
+  ctx.fillStyle = '#a8a28f'; ctx.font = '800 10px system-ui'; ctx.fillText(trunkCount(S.trunk || {}) ? 'TRUNK ' + trunkCount(S.trunk || {}) : 'TRUNK EMPTY', cx, L.dashTop + L.dashH * .54 + 44);
   const bw = clamp(VW * .20, 70, 108), bx = cx - bw / 2, by = L.dashTop + L.dashH * .88;
   ctx.fillStyle = 'rgba(255,255,255,.14)'; rr(bx, by, bw, 7, 4); ctx.fill();
   const rpmG = ctx.createLinearGradient(bx, 0, bx + bw, 0); rpmG.addColorStop(0, '#4ade80'); rpmG.addColorStop(.75, '#f59e0b'); rpmG.addColorStop(1, '#ef4444');
@@ -1198,8 +1234,9 @@ function drawCockpit() {
 }
 // target compass above the dash
 function drawCompass() {
-  if (!job) return;
-  const L = layout(), l = LMK[job.at], d = Math.hypot(T.x - l.stop.x, T.z - l.stop.z), b = Math.atan2(l.stop.x - T.x, l.stop.z - T.z);
+  const t = arrowTarget(); if (!t) return;
+  const tt = TRADE.target(), label = tt ? (tt.name || 'DEAL') : job && job.crew ? CREWK[job.crew].name : '';
+  const L = layout(), l = { label: String(label) }, d = Math.hypot(T.x - t.x, T.z - t.z), b = Math.atan2(t.x - T.x, t.z - T.z);
   const rel = TOPV() ? Math.PI - b : T.h - b, x = VW / 2, y = L.dashTop - (S.flash > 0 || P.rpm > .82 ? 62 : 40);
   ctx.save(); ctx.translate(x - 62, y); ctx.rotate(rel);
   ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#1a1206'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(10, 11); ctx.lineTo(0, 6); ctx.lineTo(-10, 11); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -1238,7 +1275,7 @@ function drawOverlay(d) {
   ctx.clearRect(0, 0, VW, VH);
   ctx.save(); if (S.shake > 0) ctx.translate(rnd(-S.shake, S.shake), rnd(-S.shake, S.shake));
   drawVignette(); drawLens();
-  if (S.mode === 'drive') { if (!S.cine) { drawCompass(); drawArrive(d); drawArrivalBanner(); } drawCockpit(); }
+  if (S.mode === 'drive') { if (!S.cine) { drawCompass(); drawArrivalBanner(); } drawCockpit(); }
   floaters.forEach(f => { ctx.globalAlpha = clamp(f.t, 0, 1); ctx.fillStyle = f.color; ctx.font = '900 19px system-ui'; ctx.textAlign = 'center'; ctx.shadowColor = '#000'; ctx.shadowBlur = 8; ctx.fillText(f.text, f.x, f.y); });
   ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.restore();
   drawCine();
@@ -1368,6 +1405,7 @@ function drawMini() {
     mg.fillStyle = '#10170f'; mg.font = '900 10px system-ui'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText(cc.name[0], R + x, R + y + 0.5);
   }
   for (const l of W.LANDMARKS) {
+    if (l.crew && !known(l.crew)) continue;
     const active = job && job.at === l.id, dx = (l.x - T.x) * MS * z, dy = (l.z - T.z) * MS * z; let x = dx * c - dy * s, y = dx * s + dy * c; const d = Math.hypot(x, y);
     if (d > R - 10) { if (!active) continue; x *= (R - 10) / d; y *= (R - 10) / d; }
     landmarkIcon(mg, l, R + x, R + y, active, 7);
@@ -1419,6 +1457,7 @@ function drawBig() {
   for (const r of TRADE.racers()) { const [x, y] = Pm(r.x, r.z); bg.beginPath(); bg.arc(x, y, 8 * DPR, 0, 7); bg.fillStyle = CREWK[r.who].color; bg.fill(); bg.lineWidth = 3 * DPR; bg.strokeStyle = '#ef4444'; bg.stroke(); }
   for (const sp of TRADE.SPOTS) { if (sp.kind !== 'neighbor') continue; const [x, y] = Pm(sp.x, sp.z); bg.beginPath(); bg.arc(x, y, 4.5 * DPR, 0, 7); bg.fillStyle = '#fbbf24'; bg.fill(); bg.lineWidth = 1.5 * DPR; bg.strokeStyle = '#10170f'; bg.stroke(); }
   for (const l of W.LANDMARKS) {
+    if (l.crew && !known(l.crew)) continue;
     const [x, y] = Pm(l.x, l.z), active = job && job.at === l.id; landmarkIcon(bg, l, x, y, active, 6 * DPR);
     if (l.kind === 'safe') continue;
     const lab = l.id === 'flashtown' ? 'FlashTown' : l.label; bg.textAlign = 'left';
@@ -1434,7 +1473,7 @@ function resetToRoad() {
   let best = null;
   W.roads.forEach(r => { for (let k = 0; k < r.pts.length - 1; k++) { const a = r.pts[k], b = r.pts[k + 1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1; const t = clamp(((T.x - a.x) * dx + (T.z - a.z) * dz) / L2, 0, 1); const x = a.x + dx * t, z = a.z + dz * t, d = Math.hypot(x - T.x, z - T.z); if (!best || d < best.d) best = { d, x, z, h: Math.atan2(dx, dz) }; } });
   const h = Math.abs(((best.h - T.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < Math.PI / 2 ? best.h : best.h + Math.PI;
-  Object.assign(T, new W.Truck(best.x, best.z, h)); P.gear = 1; camInit = true; ipo('Back on da road. Try wait, no go in da jungle with da jars.');
+  Object.assign(T, new W.Truck(best.x, best.z, h)); P.gear = 1; camInit = true; ipo('Back on da road.');
 }
 $('road').onclick = e => { e.stopPropagation(); resetToRoad(); };
 function setCargoFromState() { if (!S.cargo) setCargo(null); else if (S.cargo.kind === 'jars') setCargo('jars', S.cargo.n); else setCargo('fruit', 3, S.cargo.color); }
@@ -1452,31 +1491,7 @@ function checkGateway() {
   } else if (!best) gateNow = null;
 }
 let arrive = 0;
-function handleArrival(dt) {
-  const l = LMK[job.at], d = Math.hypot(T.x - l.stop.x, T.z - l.stop.z);
-  beacon.position.set(l.stop.x, W.groundY(l.stop.x, l.stop.z), l.stop.z);
-  arrive = d < 16 && Math.abs(T.v) < 2.5 ? arrive + dt : 0;
-  if (arrive > 1.2) {
-    arrive = 0;
-    if (job.kind === 'drop' && !S.cargo) { S.jobStep = Math.floor(S.jobStep / 4) * 4 + (job.cargo === 'jars' ? 0 : 2); nextJob(); ipo('Ho, da bed stay empty. Go load up first.'); return d; }
-    if (job.kind === 'load') {
-      if (job.at === 'flashtown') { S.cargo = { kind: 'jars', n: 12, start: 12 }; ipo('12 jars Fruity Puppy loaded. Easy on da potholes, they glass.'); }
-      else { S.cargo = { kind: 'fruit', fruit: job.fruit.fruit, color: job.fruit.color }; ipo(`Ono ${job.fruit.fruit} loaded. Keep um fresh, no bounce um.`); }
-      S.cond = 100; setCargoFromState(); chime(true);
-    } else {
-      const pay = S.cargo.kind === 'jars' ? S.cargo.n * 14 : Math.round(90 * S.cond / 100);
-      const bonus = Math.round(S.cond * 2);
-      S.kdu += pay; S.walletPulse = .45; S.deliveries++; addScore(bonus, VW / 2, VH * .44, 'CLEAN DELIVERY +' + bonus);
-      pushFloater(VW / 2, VH * .36, `DELIVERED +${pay} KDU`, '#fde68a', 1.8);
-      const who = job.crew && CREWK[job.crew].name;
-      ipo(who ? (S.cargo.kind === 'jars' ? `${S.cargo.n} jars at ${who}'s safe house. Mahalo!` : `${S.cargo.fruit[0].toUpperCase() + S.cargo.fruit.slice(1)} at ${who}'s safe house, ${Math.round(S.cond)}% fresh.`)
-        : S.cargo.kind === 'jars' ? `${S.cargo.n} jars handed off fo da post office. Mahalo!` : `Fruit handed off fo da market at ${Math.round(S.cond)}% fresh. Not bad, brah.`); chime(true);
-      S.cargo = null; setCargoFromState(); save();
-    }
-    S.jobStep++; nextJob(); updateHud();
-  }
-  return d;
-}
+function handleArrival(dt) { const t = arrowTarget(); return t ? Math.hypot(T.x - t.x, T.z - t.z) : 99; }
 // The road in your hands: the phone buzzes on every pothole, gravel rattle, bump and crash (Android vibrates;
 // iPhone browsers ignore it), and the camera and truck kick by the same amount.
 const canBuzz = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
@@ -1524,25 +1539,13 @@ function damage(dt) {
   const worst = Math.min(...S.tyres);
   if (worst <= 0 && T.v > 7) T.v *= Math.pow(0.5, dt);
   else if (worst <= 25 && T.v > 10 + worst * 0.4) T.v *= Math.pow(0.65, dt);
-  if (!S.cargo) { T.jolt = 0; T.rattle = 0; T.impact = 0; T.hit = 0; return; }
-  const fragile = S.cargo.kind === 'jars' ? 1.5 : 1;
-  let dmg = Math.max(0, T.rattle - 4) * 0.9 * dt + Math.max(0, T.jolt - 32) * 0.02 + Math.max(0, T.impact - 2.5) * 6 + Math.max(0, T.hit - 3) * 1.5;
   if (T.impact > 2.5 || T.jolt > 45) { thunk(Math.max(T.impact * 3, T.jolt / 10)); S.shake = Math.min(8, S.shake + 3); cleanT = 0; }
-  S.cond = Math.max(0, S.cond - dmg * fragile);
-  if (S.cargo.kind === 'jars') {
-    const keep = Math.ceil(S.cargo.start * S.cond / 100 - 0.0001);
-    if (keep < S.cargo.n) {
-      S.cargo.n = keep; pushFloater(VW / 2, VH * .32, keep ? 'CRACK! ' + keep + ' JARS LEFT' : 'ALL JARS BROKE', '#fca5a5', 1.6); chime(false); setCargoFromState();
-      ipo(keep ? 'Auwe! One jar wen broke. Slow down on da cinder.' : 'All da jars broke. Back to FlashTown fo more.');
-      if (!keep) { S.cargo = null; S.jobStep = 0; nextJob(); }
-    }
-  }
   T.jolt = 0; T.rattle = 0; T.impact = 0; T.hit = 0; updateHud();
 }
 
 // ---- main loop ----
 let T = new W.Truck(W.START.x, W.START.z, W.START.h);
-const TRADE = initTrade({ W, S, getT: () => T, ipo, save: () => { save(); updateHud(); }, beep, CREWK, crewImg, setPaint: c => paint.color.set(c), beforeShow: (s, go) => beforeShow(s, go), onEvent: (k, a) => onTradeEvent(k, a) });
+const TRADE = initTrade({ W, S, getT: () => T, ipo, save: () => { save(); updateHud(); }, beep, CREWK, crewImg, setPaint: c => paint.color.set(c), beforeShow: (s, go) => beforeShow(s, go), onEvent: (k, a) => onTradeEvent(k, a), known: id => known(id) });
 // ---- the crew out driving Eden Roc: their trucks on the real roads, as real photos turned to the side you see them from ----
 const CAR_VIEWS = {
   rear: { file: 'art/photo/truck-rear.webp', w: 2.3, h: 2.3 * 422 / 768 * 1.35 },
@@ -1572,11 +1575,12 @@ function sendCar(car, near) {
   const b = roadPointNear(a ? a.x : T.x, a ? a.z : T.z, 250, 900);
   if (!a || !b) return;
   const path = route(G_ROADS, a.x, a.z, b.x, b.z);
-  car.run = makeRunner(car.who, path, 12 + Math.random() * 9); car.h = 0; car.wait = 0;
+  car.run = makeRunner(car.who, path, 16 + Math.random() * 8); car.h = 0; car.wait = 0;
 }
+function addTraffic(id) { const car = { who: id, ...makeCarSprite(id), bump: 0 }; sendCar(car, true); TRAFFIC.push(car); }
 function initTraffic() {
-  const ids = W.CREW.map(c => c.id).filter(id => id !== 'jessie').sort(() => Math.random() - 0.5).slice(0, TRAFFIC_N);
-  for (const id of ids) { const car = { who: id, ...makeCarSprite(id), bump: 0 }; sendCar(car, true); TRAFFIC.push(car); }
+  const ids = W.CREW.map(c => c.id).filter(id => id !== 'jessie' && known(id)).sort(() => Math.random() - 0.5).slice(0, TRAFFIC_N);
+  for (const id of ids) addTraffic(id);
 }
 const RACER_CARS = {};
 function placeCar(car, x, z, h) {
@@ -1592,8 +1596,8 @@ function placeCar(car, x, z, h) {
 function stepCar(car, run, dt) {
   const k = Math.min(run.k, run.path.length - 1), t = run.path[k], th = Math.atan2(t.x - run.x, t.z - run.z);
   if (Math.hypot(t.x - run.x, t.z - run.z) > 0.3) { let d = th - (car.h || 0); d = Math.atan2(Math.sin(d), Math.cos(d)); car.h = (car.h || 0) + d * Math.min(1, dt * 6); }
-  // keep right, like a real road
-  const off = 1.5, x = run.x + Math.cos(car.h) * off, z = run.z - Math.sin(car.h) * off;
+  // keep right in their own lane (facing south your right hand is west)
+  const off = 1.5, x = run.x - Math.cos(car.h) * off, z = run.z + Math.sin(car.h) * off;
   return [x, z];
 }
 function bumpPlayer(car, x, z) {
@@ -1849,7 +1853,7 @@ const ARROW = new THREE.Group();
   const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 1.3), m); shaft.position.z = -0.35;
   const head = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.1, 4), m); head.rotation.x = Math.PI / 2; head.rotation.y = Math.PI / 4; head.position.z = 0.75; head.scale.set(1, 1, 0.35);
   ARROW.add(shaft, head); ARROW.renderOrder = 6; scene.add(ARROW); }
-function arrowTarget() { const t = TRADE.target(); if (t) return t; const l = job && LMK[job.at]; return l ? l.stop : null; }
+function arrowTarget() { const t = TRADE.target(); if (t) return t; return job && job.kind === 'meet' ? { x: job.x, z: job.z } : null; }
 function updateArrow(now) {
   const t = arrowTarget();
   ARROW.visible = !!t && S.mode === 'drive' && S.cam !== 'hood' && !S.cine;
@@ -1906,12 +1910,14 @@ function drawCine() {
 }
 // a character's base: their video the first time you pull up each session, or a quick camera punch-in on their place
 function beforeShow(spot, go) {
+  if (spot.who) storyEvent('meet', { who: spot.who });
   if (!spot.who || seenBase.has(spot.who)) return go();
   seenBase.add(spot.who); const c = CREWK[spot.who], key = 'base/' + spot.who;
   if (FILM.has(key)) FILM.play(key, c.name.toUpperCase(), spot.op || c.tag || '', go);
   else startCine('arrive', { x: spot.x, z: spot.z, title: c.name.toUpperCase(), sub: (spot.op || c.tag || '').toUpperCase(), color: c.color, then: go, force: true });
 }
 function onTradeEvent(k, a) {
+  if (k === 'deal') { storyEvent('deal', a); return; }
   const nm = a && a.who && CREWK[a.who] ? CREWK[a.who].name.toUpperCase() : '';
   if (k === 'race-win') punch('race-win', { title: 'BEAT ' + nm + ' TO IT', sub: 'FIRST COME FIRST SERVE', color: '#86efac' });
   else if (k === 'race-lose') punch('race-lose', { title: nm + ' GOT THERE FIRST' });
@@ -1973,9 +1979,9 @@ function tick(now) {
   sun.position.set(T.x + SUN_DIR.x * 200, T.y + SUN_DIR.y * 200, T.z + SUN_DIR.z * 200); sun.target.position.set(T.x, T.y, T.z);
   adaptRes(dt);
   if (rainMesh.visible) { rainMesh.position.set(camera.position.x, camera.position.y - 12, camera.position.z); const p = rainGeo.attributes.position; for (let i = 0; i < rainN; i++) { let y = p.array[i * 6 + 1] - dt * 22; if (y < 0) y += 40; p.array[i * 6 + 1] = y; p.array[i * 6 + 4] = y - 0.6; } p.needsUpdate = true; }
-  if (rainGain) rainGain.gain.value = S.rain && S.sound ? 0.04 : 0;
+  if (rainGain) rainGain.gain.value = S.rain && S.sound ? 0.02 : 0;
   beacon.userData.ring.scale.setScalar(1 + 0.08 * Math.sin(now / 250));
-  if (eng && S.sound) { const rpm = 800 + 3600 * clamp(P.rpm, 0, 1.1); eng.o1.frequency.value = rpm / 30; eng.o2.frequency.value = rpm / 60; eng.f.frequency.value = 300 + rpm / 4; eng.g.gain.value = S.mode === 'drive' ? 0.06 : 0; }
+  if (eng && S.sound) { const rpm = 800 + 3600 * clamp(P.rpm, 0, 1.1); eng.o1.frequency.value = rpm / 30; eng.o2.frequency.value = rpm / 60; eng.f.frequency.value = 300 + rpm / 4; eng.g.gain.value = S.mode === 'drive' ? 0.022 : 0; }
   if (S.mode !== 'drive') { T.h += dt * 0.0; }
   updateArrow(now);
   document.body.classList.toggle('cine', !!S.cine);
@@ -1987,22 +1993,22 @@ function tick(now) {
 // ---- boot ----
 function start(data) {
   data = data || {};
-  if (data.kdu != null) { Object.assign(S, { kdu: data.kdu, deliveries: data.deliveries || 0, jobStep: data.jobStep || 0, cam: data.cam || 'hood', cond: data.cond ?? 100, cargo: data.cargo || null }); const Bd = W.BOUNDS; if (data.x != null && data.x > Bd.x0 && data.x < Bd.x1 && data.z > Bd.z0 && data.z < Bd.z1) T = new W.Truck(data.x, data.z, data.h); }
+  if (data.kdu != null) { Object.assign(S, { kdu: data.kdu, deliveries: data.deliveries || 0, jobStep: data.jobStep || 0, cam: data.cam || 'hood', cond: 100, cargo: null }); const Bd = W.BOUNDS; if (data.x != null && data.x > Bd.x0 && data.x < Bd.x1 && data.z > Bd.z0 && data.z < Bd.z1) T = new W.Truck(data.x, data.z, data.h); }
   buildFar(); nextJob(false); setCargoFromState(); updateHud(); resize();
   $('view').textContent = CAM_NAMES[S.cam];
   hot?.snapshot?.(snapshot);
-  Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 1500))]).then(() => { buildLandmarks(); buildStreetSigns(); });
+  Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 1500))]).then(() => { buildLandmarks(); buildStreetSigns(); refreshKnown(); });
   requestAnimationFrame(t => { last = t; tick(t); });
 }
 $('startBtn').onclick = () => {
   $('overlay').classList.add('hidden'); $('mapBtn').hidden = false; placeMapBtn(layout()); S.mode = 'drive'; S.time = 0; audioStart(); camInit = true;
   if (FILM.has('action/intro') && !seenBase.has('intro')) { seenBase.add('intro'); FILM.play('action/intro', 'JUNGLE SMUGGLER', 'EDEN ROC'); }
-  ipo('Hold dat big GAS pedal fo roll. Thumb on top da wheel, BRAKE an REV next to GAS.');
-  showArrival(job.mode, job.text, job.mode === 'JAR RUN' ? '#fbbf24' : job.crew ? CREWK[job.crew].color : '#4ade80', 3, job.crew); beep(440, .12, 'triangle', .06);
+  if (S.chapter === 0 && !S.met.length) setTimeout(() => ipo(STORY[0].intro), 2500);
+  nextJob(true); beep(440, .12, 'triangle', .06);
   if (isTouch) document.documentElement.requestFullscreen?.().catch(() => { });
 };
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 FILM.probe();
 
 // Test hooks
-window.__smuggler = { S, P, T: () => T, W, layout, shift, job: () => job, resetToRoad, cycleCam, TRADE, TRAFFIC, toggleMap, BOULDER, PACKS, GHOSTS, FILM, punch, startCine, get cine() { return S.cine; } };
+window.__smuggler = { storyEvent, known, STORY, S, P, T: () => T, W, layout, shift, job: () => job, resetToRoad, cycleCam, TRADE, TRAFFIC, toggleMap, BOULDER, PACKS, GHOSTS, FILM, punch, startCine, get cine() { return S.cine; } };
