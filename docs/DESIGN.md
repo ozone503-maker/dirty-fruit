@@ -234,3 +234,17 @@ Jessie, Dec 29: "make it a map and trading game with a loose storyline and not a
 - No jars in the back and nothing breaks. The HUD shows your trunk instead.
 - Chapters bring the crew in a few at a time: Punahele Street (Ipo, Ryan, Erv), Up the Ladder (Monkey Jockey, Jeff, ShockBot, Vidu), Who You Can Trust (Dia, Dirty Blakk, Buff Bro, Tank, Maxwell), The Far Roads (Mantis, Drone Pilot, Fonk, Jay, 4Waze, Nonna), Down the Hill (Dinny, Dave, Skippy, Gavin, Rich). Meet each new one at their driveway, make a few deals, and the next ones show up. Crew you haven't met stay off the map, the deals, the group posts and the road.
 - Faster trucks, lanes wide enough for two trucks to just barely pass, crew trucks keep to their own lane, quieter sound.
+
+## The story: the stolen Fruity Puppy stock (Dec 30)
+
+His words: "someone stole all the ingredients for Fruity Puppy. they already sold them all over town but nobody will tell us who. They will sell us back out fruit though. So we have to go around buying it back while other people are trying to steal it from us again and jack us. but its not as easy as just buying fruit bcuz there are challenges and of course bad guys to beat you up so you have to get a gang."
+Then: "I also want it to be like a choose your own adventure book also." And: "you can look thru a directory to see who is available to join your gang and who is mad at you and wants to jack you. Amd how much fhey charge."
+
+How it plays:
+- The stolen goods are everything Ipo's kitchen uses (trade.js STOLEN). Jessie, Ipo and Ryan grow their own, so theirs isn't stolen.
+- Wherever stolen stock turns up (neighbors, stands, crew), it's locked behind a challenge: fight their crew, roll a d20 with the DM (plus 1 per rider, hit 11 or pay half again), hand over something they want, or pay them off 30 KDU.
+- Buying it back puts it in your trunk. It only counts once you bring it home to Ipo. Get jacked or lose a fight and it's gone again.
+- Five chapters: THE BREAK-IN, BUYING IT BACK, NOBODY TALKS, FOLLOW THE FRUIT, WHO TOOK IT. Each one: meet its crew, then get a set number of pounds back (6, 10, 14, 18, 22, 70 lb in all). The crew window shows the running total.
+- The thief is never named. Each chapter ends on a clue, and the choices you made shape what the DM tells you. The reveal is left open.
+- Choose your own adventure (data/story.js): the DM narrates and gives 2 or 3 choices at each chapter start, the first time you meet each crew member, and when the dark jacker truck catches you (fight, toss them your KDU, or floor it on a roll). Picks are saved (S.path) and change later scenes: the lead you follow, who rides free with you, who you trust, which trail you take, how you play the ending.
+- Crew list (tap the IN THE TRUCK window): everyone you've met. Riding with you, available to join with their price (join fee plus a wage a minute), or mad at you and out to jack you. Deals and asking around warm people up; beating them in a fight makes them mad. Friends ride for less and never chase you. Mad crew come looking from farther away.
