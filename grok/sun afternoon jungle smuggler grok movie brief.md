@@ -118,3 +118,53 @@ A pack of loose jungle dogs bursts out of the ginger and streaks across a gravel
 
 art/video/action/market-news-1.mp4
 A phone screen in a driver's hand shows a post in the Eden Roc Facebook group with a fruit price going crazy, the driver looks up, drops the phone on the seat and floors it. Vertical 9:16.
+
+## More cutaways (added Tue Dec 29 evening): art/video/action/
+The game already cuts away to its own camera for each of these. Drop a clip in with the same name and it plays instead.
+
+art/video/action/fight-1.mp4
+Two pickups stopped nose to nose on a gravel lane in a cloud of cinder dust, all the doors fly open at once and both crews pile out and square up in the road, Ipo [attach Ipo reference] and Erv [attach Erv reference] on one side, the other crew on the other. Vertical 9:16.
+
+art/video/action/fight-win-1.mp4
+The dust clears on a jungle lane, the other crew limps back to their truck and peels out, Jessie [attach Jessie reference] and his riders high five by the white pickup, somebody picks a dropped pouch of gold Kudoken coins out of a pothole. Vertical 9:16.
+
+art/video/action/fight-lose-1.mp4
+Jessie [attach Jessie reference] sitting in the gravel by an empty truck bed, the other crew's truck disappearing into the ohia with his load, Ipo [attach Ipo reference] patting his shoulder. Vertical 9:16.
+
+art/video/action/hire-1.mp4
+A crew member climbs into the passenger side of the beat-up white pickup at the end of their driveway, fist bumps the driver, and the truck pulls off down the lane. Vertical 9:16.
+
+art/video/action/pothole-1.mp4
+Low shot at wheel height: the front tire of a white pickup drops into a deep rainwater pothole, water explodes up past the camera, everyone in the cab bounces. Vertical 9:16.
+
+art/video/action/chapter-1.mp4
+Punahele Street. Slow push down the lane past FlashTown's gate, Rooster Island's ice cream bean trees across the street, Ipo [attach Ipo reference] waving from her kitchen window next door. Vertical 9:16.
+
+art/video/action/chapter-2.mp4
+Up the ladder. Drone rises from the white pickup up over the parallel gravel lanes of Eden Roc, Monkey Jockey's [attach Monkey Jockey reference] track and ShockBot's [attach ShockBot reference] tire pile coming into view. Vertical 9:16.
+
+art/video/action/chapter-3.mp4
+Who you can trust. Dia [attach Dia reference] turns over a tarot card on a folding table at the end of a dark driveway, a dark truck slows on the lane behind her. Vertical 9:16.
+
+art/video/action/chapter-4.mp4
+The far roads. Misty upper Eden Roc, Mantis's [attach Mantis reference] ships parked in the forest, Spaghetti Nonna [attach Spaghetti Nonna reference] stirring a pot on a porch. Vertical 9:16.
+
+art/video/action/chapter-5.mp4
+Down the hill. Golden hour, the white pickup heads downhill out of the jungle, Dinny [attach Dinny reference] in his salmon-pink suit waiting at his store counter with coins stacked. Vertical 9:16.
+
+### Talk in the truck
+When two riders get into it, the game cuts to the cab. Name each clip after the pair, first name first as listed.
+
+art/video/action/banter-ipo-erv.mp4
+Inside the cab of the white pickup, Ipo [attach Ipo reference] and Erv [attach Erv reference] squeezed on the bench seat arguing about fresh fruit, Erv's arms crossed, Ipo holding up a lilikoi. Vertical 9:16.
+
+art/video/action/banter-ipo-ryan.mp4
+Inside the cab, Ryan [attach Ryan reference] hands Ipo [attach Ipo reference] an ice cream bean pod, she cracks it open and her eyes go wide. Vertical 9:16.
+
+art/video/action/banter-dave-skippy.mp4
+Inside the cab, Dave [attach Dave reference] and Skippy [attach Skippy reference] arguing over a fishing spot, both pointing out different windows. Vertical 9:16.
+
+art/video/action/banter-nonna-buffbro.mp4
+Inside the cab, Spaghetti Nonna [attach Spaghetti Nonna reference] passes a container of meatballs back to Buff Bro [attach Buff Bro reference], who salutes her. Vertical 9:16.
+
+Any other pair works the same way: banter-NAME-NAME.mp4.
