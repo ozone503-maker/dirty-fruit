@@ -259,3 +259,12 @@ The rule, game-wide:
 - Eden Roc group deals: every place gets a turn as a pickup and as a drop-off before any place comes back.
 - Missions already run in order and never repeat a step.
 - New content should add lines, not reuse them. Thin pools (most per-moment truck-talk pools have 1 to 3 lines) are the next thing to grow.
+
+## Properties on corners (Jan 1, 2027, his words)
+
+"lets stop putting properties in the middle of roads. Let's put them on every pther corner except for the mantis base"
+
+- Crew properties sit at a corner where their road meets a cross road, set back 16 m from their road and about 20 m up from the cross road. Along each cross road the corners take turns, one side then the other, so only every other corner has a property; at a through crossing it's the two diagonal corners.
+- Each crew member gets the corner on their own road nearest to where they were. Punahele's name runs out on the map before it reaches Kaleponi Road; the stretch that carries on counts as Punahele.
+- The Mantis base stays where it was. FlashTown stays at its real address. Ryan stays across the street from Ipo, so those two share one crossing.
+- Code: CORNERS and cornerOf in world.js.
