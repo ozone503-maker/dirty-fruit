@@ -248,3 +248,14 @@ How it plays:
 - The thief is never named. Each chapter ends on a clue, and the choices you made shape what the DM tells you. The reveal is left open.
 - Choose your own adventure (data/story.js): the DM narrates and gives 2 or 3 choices at each chapter start, the first time you meet each crew member, and when the dark jacker truck catches you (fight, toss them your KDU, or floor it on a roll). Picks are saved (S.path) and change later scenes: the lead you follow, who rides free with you, who you trust, which trail you take, how you play the ending.
 - Crew list (tap the IN THE TRUCK window): everyone you've met. Riding with you, available to join with their price (join fee plus a wage a minute), or mad at you and out to jack you. Deals and asking around warm people up; beating them in a fight makes them mad. Friends ride for less and never chase you. Mad crew come looking from farther away.
+
+## No repeating (Jan 1, 2027, his words)
+
+"man this game is rough. lets make a rule about no repeating"
+
+The rule, game-wide:
+- Every pick from a pool (crew lines, Ipo's hints, the storyteller, dice-roll calls, fight taunts, arrival-card lines, deal-sheet talk, yard items, group-deal items) is a shuffled bag: the whole pool gets used before anything comes back, and never the same one twice in a row. The bag order is saved between plays (localStorage jr-bags). Code: pickL in game.js, say() in data/dialog.js.
+- A crew line that played in the last ten minutes stays quiet instead of playing again. Many truck-talk moments only have one or two lines, so silence beats a repeat.
+- Eden Roc group deals: every place gets a turn as a pickup and as a drop-off before any place comes back.
+- Missions already run in order and never repeat a step.
+- New content should add lines, not reuse them. Thin pools (most per-moment truck-talk pools have 1 to 3 lines) are the next thing to grow.
